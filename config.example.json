@@ -1,0 +1,43 @@
+{
+  "webhooks": [
+    {
+      "id": "wh_test",
+      "name": "测试通知群",
+      "url": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=YOUR_WEBHOOK_KEY"
+    }
+  ],
+  "orders": [
+    {
+      "number": "SF0000000000000",
+      "company": "shunfeng",
+      "phone": "",
+      "note": "示例单号，改成你要监控的快递单号",
+      "webhook_ids": [
+        "wh_test"
+      ],
+      "enabled": true
+    }
+  ],
+  "default_phone": "",
+  "notify_on_change": true,
+  "notify_conditions": {
+    "on_change": true,
+    "on_delivering": false,
+    "on_signed": false
+  },
+  "last_signature": {},
+  "notified_stages": {},
+  "schedule": {
+    "enabled": true,
+    "mode": "interval",
+    "daily_time": "09:00",
+    "interval_hours": 3,
+    "interval_minutes": 0
+  },
+  "quota": {
+    "total": 100,
+    "warn_below": 10,
+    "stop_when_empty": true
+  },
+  "notify_template": "### 快递轨迹更新 · {{number}}\n> 备注：{{note}}\n**寄出**：{{ship_date}}（{{ship_weekday}}）{{ship_time}} · 从 {{ship_city}}\n**路线**：{{origin}} → {{destination}}\n**状态**：<font color=\"info\">{{status}}</font>\n**最新节点**：{{latest_time}} {{latest_context}}\n**已寄出**：{{elapsed}}（第 {{elapsed_day_no}} 天）\n**{{duration_label}}**：{{duration}}{{delivered_line}}\n**触发条件**：{{triggers}}"
+}

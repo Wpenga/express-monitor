@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-astryx-theme="neutral" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>快递轨迹监控</title>
+<style id="astryx-theme">/*__ASTRYX_THEME_CSS__*/</style>
+<style>
+  /* 设计系统：Meta Astryx Theme Neutral（主题 token 由下方 astryx-theme 样式注入） */
+  :root {
+    /* Astryx spacing / font-weight 标尺（与 @astryxdesign/core 一致） */
+    --spacing-0: 0rem; --spacing-0-5: 0.125rem; --spacing-1: 0.25rem; --spacing-1-5: 0.375rem;
+    --spacing-2: 0.5rem; --spacing-3: 0.75rem; --spacing-4: 1rem; --spacing-5: 1.25rem;
+    --spacing-6: 1.5rem; --spacing-7: 1.75rem; --spacing-8: 2rem; --spacing-9: 2.25rem;
+    --spacing-10: 2.5rem; --spacing-11: 2.75rem; --spacing-12: 3rem;
+    --font-weight-normal: 400; --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700;
+    /* 业务别名 → Astryx token */
+    --bg: var(--color-background-body);
+    --card: var(--color-background-card);
+    --ink: var(--color-text-primary);
+    --muted: var(--color-text-secondary);
+    --line: var(--color-border);
+    --accent: var(--color-accent);
+    --accent-soft: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    --ok: var(--color-success);
+    --ok-soft: color-mix(in srgb, var(--color-success) 14%, transparent);
+    --warn: var(--color-text-warning);
+    --warn-soft: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    --danger: var(--color-error);
+    --danger-soft: color-mix(in srgb, var(--color-error) 12%, transparent);
+    --info: var(--color-info);
+    --info-soft: color-mix(in srgb, var(--color-info) 12%, transparent);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: var(--spacing-7) var(--spacing-5) var(--spacing-9);
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font-family-body); font-size: var(--font-size-sm); line-height: 1.5;
+    -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1180px; margin: 0 auto; position: relative; z-index: 0; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--spacing-4);
+    margin-bottom: var(--spacing-4); }
+  h1 { margin: 0; font-size: var(--text-heading-1-size); font-weight: var(--text-heading-1-weight);
+    line-height: var(--text-heading-1-leading); letter-spacing: -0.01em; }
+  .sub { display: flex; align-items: center; gap: var(--spacing-1-5); color: var(--muted);
+    font-size: var(--font-size-xs); margin-top: var(--spacing-1-5); }
+  .live-dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--color-success); flex: none; }
+  .live-dot.off { background: var(--color-error); }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+  button { font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); cursor: pointer;
+    border-radius: var(--radius-element); border: 1px solid var(--color-border-control);
+    background: var(--card); color: var(--ink); padding: var(--spacing-2) var(--spacing-3);
+    transition: background .15s ease, border-color .15s ease, color .15s ease, opacity .15s ease; }
+  button:hover { background: var(--color-background-muted); border-color: var(--color-border-emphasized); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent);
+    font-weight: var(--font-weight-semibold); }
+  button.primary:hover { background: var(--color-accent); opacity: .86; }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: var(--spacing-1) var(--spacing-2); }
+  button.ghost:hover { background: var(--color-overlay-hover); border-color: transparent; color: var(--ink); }
+  button.danger { color: var(--color-text-error); }
+  button.sm { padding: var(--spacing-1) var(--spacing-2); font-size: var(--font-size-xs); }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--spacing-2); margin-bottom: var(--spacing-4); }
+  .chip { display: inline-flex; align-items: baseline; gap: var(--spacing-1-5); background: var(--card);
+    border: 1px solid var(--line); border-radius: var(--radius-element); padding: var(--spacing-1-5) var(--spacing-3);
+    font-size: var(--font-size-xs); color: var(--muted); }
+  .chip b { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--ink);
+    font-variant-numeric: tabular-nums; }
+  .chip.warn, .chip.warn b { color: var(--color-text-warning); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-container); padding: var(--spacing-5); }
+  .card h2 { margin: 0 0 var(--spacing-4); font-size: var(--font-size-xs); color: var(--muted);
+    font-weight: var(--font-weight-semibold); display: flex; align-items: center; gap: var(--spacing-2); }
+  #channel-tag { font-weight: var(--font-weight-normal); color: var(--muted); }
+  .orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--spacing-3); }
+  .order { border: 1px solid var(--line); border-radius: var(--radius-element); padding: var(--spacing-4); cursor: pointer;
+    background: var(--card); transition: border-color .15s ease, box-shadow .15s ease; }
+  .order:hover { border-color: var(--color-border-emphasized); box-shadow: var(--shadow-low); }
+  .order.active { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+  .order-top { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); }
+  .order-num { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); letter-spacing: .01em;
+    font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; padding: 2px var(--spacing-2); border-radius: var(--radius-full);
+    font-size: var(--font-size-2xs); font-weight: var(--font-weight-semibold); background: var(--info-soft);
+    color: var(--color-text-info); white-space: nowrap; }
+  .badge.done { background: var(--ok-soft); color: var(--color-text-success); }
+  .badge.err { background: var(--danger-soft); color: var(--color-text-error); }
+  .order-meta { margin-top: var(--spacing-3); font-size: var(--font-size-xs); color: var(--muted); line-height: 1.8; }
+  .order-meta b { color: var(--ink); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+  .order-foot { margin-top: var(--spacing-3); padding-top: var(--spacing-2); border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); flex-wrap: wrap; }
+  .order-foot .acts { display: inline-flex; gap: 0; }
+  .tag { font-size: var(--font-size-2xs); padding: 1px var(--spacing-2); border-radius: var(--radius-inner);
+    background: var(--color-background-muted); color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: var(--spacing-4); margin-top: var(--spacing-4); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-3); margin-bottom: var(--spacing-4); }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-container);
+    padding: var(--spacing-3) var(--spacing-4); }
+  .stat .k { font-size: var(--font-size-xs); color: var(--muted); }
+  .stat .v { font-size: var(--text-heading-2-size); font-weight: var(--font-weight-semibold); margin-top: var(--spacing-1);
+    font-variant-numeric: tabular-nums; }
+  .stat .v.sm { font-size: var(--font-size-base); }
+  .stat .v small { font-size: var(--font-size-2xs); font-weight: var(--font-weight-medium); color: var(--muted);
+    margin-left: var(--spacing-1); }
+  .route { display: flex; align-items: center; gap: var(--spacing-2); font-size: var(--font-size-sm);
+    margin-bottom: var(--spacing-4); }
+  .route .dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--color-info); flex: none; }
+  .route .arrow { flex: 1; height: 1px;
+    background: repeating-linear-gradient(90deg, var(--color-text-disabled) 0 3px, transparent 3px 7px); }
+  /* 物流轨迹：左时间栏 + 中间时间轴 + 右进度描述 */
+  .timeline { list-style: none; margin: 0; padding: 0; max-height: 480px; overflow-y: auto; }
+  .timeline li { display: grid; grid-template-columns: 84px 16px 1fr; column-gap: var(--spacing-3);
+    padding: 0 0 var(--spacing-4); }
+  .timeline li:last-child { padding-bottom: var(--spacing-1); }
+  .timeline li.tl-empty { display: block; padding: var(--spacing-1) 0; }
+  .tl-time { text-align: right; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .tl-hms { white-space: nowrap; }
+  .tl-clock { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); color: var(--ink); }
+  .tl-wk { font-size: var(--font-size-2xs); color: var(--muted); margin-left: var(--spacing-1); font-weight: var(--font-weight-medium); }
+  .tl-day { display: block; font-size: var(--font-size-2xs); color: var(--muted); margin-top: 2px; }
+  .tl-rail { position: relative; }
+  .tl-rail::before { content: ""; position: absolute; left: 50%; top: 10px; bottom: calc(-1 * var(--spacing-4) - 2px);
+    width: 1px; transform: translateX(-50%); background: var(--line); }
+  .timeline li:last-child .tl-rail::before { display: none; }
+  .tl-dot { position: absolute; left: 50%; top: 5px; width: 9px; height: 9px; transform: translateX(-50%);
+    border-radius: var(--radius-full); background: var(--card); border: 1.5px solid var(--color-text-disabled);
+    box-sizing: border-box; z-index: 1; }
+  .timeline li.is-latest .tl-dot { border-color: var(--color-info); background: var(--color-info);
+    box-shadow: 0 0 0 3px var(--info-soft); }
+  .timeline li.is-latest .tl-clock { color: var(--color-text-info); }
+  .tl-body { min-width: 0; }
+  .tl-text { font-size: var(--font-size-sm); line-height: 1.65; word-break: break-word; }
+  .tl-tags { margin-top: var(--spacing-1); }
+  .t-status { display: inline-block; font-size: var(--font-size-2xs); padding: 1px var(--spacing-1-5);
+    border-radius: var(--radius-inner); background: var(--color-background-muted); color: var(--muted);
+    font-weight: var(--font-weight-medium); }
+  @media (max-width: 560px) { .timeline li { grid-template-columns: 72px 14px 1fr; column-gap: var(--spacing-2); } }
+  #map { width: 100%; height: 420px; border-radius: var(--radius-element); overflow: hidden;
+    background: var(--color-background-muted); }
+  .map-fallback { padding: var(--spacing-10) var(--spacing-4); text-align: center; color: var(--muted);
+    font-size: var(--font-size-xs); }
+  .banner { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+    color: var(--color-text-warning); border-radius: var(--radius-element); padding: var(--spacing-3) var(--spacing-4);
+    font-size: var(--font-size-xs); line-height: 1.7; margin-bottom: var(--spacing-4); }
+  .map-note { margin-top: var(--spacing-2); font-size: var(--font-size-2xs); color: var(--muted); line-height: 1.6; }
+  .snap { margin-top: var(--spacing-4); border-top: 1px solid var(--line); padding-top: var(--spacing-3); }
+  .snap-title { font-size: var(--font-size-2xs); color: var(--muted); font-weight: var(--font-weight-semibold);
+    margin-bottom: var(--spacing-1-5); }
+  .snap table { width: 100%; border-collapse: collapse; font-size: var(--font-size-xs); }
+  .snap th, .snap td { text-align: left; padding: var(--spacing-1-5) var(--spacing-1); border-bottom: 1px solid var(--line); }
+  .snap th { color: var(--muted); font-weight: var(--font-weight-medium); }
+  .empty { text-align: center; padding: var(--spacing-10) var(--spacing-4); color: var(--muted); font-size: var(--font-size-sm); }
+  footer { margin-top: var(--spacing-5); display: flex; flex-wrap: wrap; justify-content: space-between;
+    gap: var(--spacing-2); font-size: var(--font-size-2xs); color: var(--muted); }
+  footer a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+  footer a:hover { color: var(--ink); }
+  code { font-family: var(--font-family-code); font-size: var(--font-size-2xs); background: var(--color-background-muted);
+    padding: 1px var(--spacing-1); border-radius: var(--radius-inner); }
+  /* 弹窗 */
+  .modal { display: none; position: fixed; inset: 0; z-index: 100000; background: var(--color-overlay);
+    align-items: center; justify-content: center; padding: var(--spacing-4); overscroll-behavior: contain; }
+  .modal.show { display: flex; }
+  body.modal-open { overflow: hidden; }
+  .panel { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-container);
+    width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
+    position: relative; z-index: 1; pointer-events: auto; padding: var(--spacing-6); box-shadow: var(--shadow-high); }
+  .panel h3 { margin: 0 0 var(--spacing-1); font-size: var(--text-heading-3-size); font-weight: var(--text-heading-3-weight);
+    line-height: var(--text-heading-3-leading); }
+  .panel .desc { font-size: var(--font-size-xs); color: var(--muted); margin-bottom: var(--spacing-4); }
+  .field { margin-bottom: var(--spacing-4); }
+  .field > label { display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold);
+    color: var(--ink); margin-bottom: var(--spacing-1-5); }
+  .field input[type=text], .field input[type=url], .inp { padding: var(--spacing-2) var(--spacing-3);
+    border: 1px solid var(--color-border-control); border-radius: var(--radius-element); font: inherit;
+    font-size: var(--font-size-sm); color: var(--ink); background: var(--card); }
+  .field input[type=text], .field input[type=url] { width: 100%; }
+  .inp-num { width: 84px; } .inp-time { width: 148px; }
+  .field input:focus, .inp:focus, .tpl-area:focus, .wh-row input:focus { outline: none; border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--accent-soft); }
+  .hint { font-size: var(--font-size-2xs); color: var(--muted); margin-top: var(--spacing-1); line-height: 1.55; }
+  .inp-row { display: flex; align-items: center; gap: var(--spacing-2); flex-wrap: wrap;
+    font-size: var(--font-size-xs); color: var(--muted); }
+  .tpl-area { width: 100%; min-height: 168px; padding: var(--spacing-3); border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-element); font-family: var(--font-family-code); font-size: var(--font-size-xs);
+    line-height: 1.65; color: var(--ink); background: var(--color-background-body); resize: vertical; }
+  .tpl-tools { display: flex; gap: var(--spacing-2); flex-wrap: wrap; margin-top: var(--spacing-2); }
+  details.vars { margin-top: var(--spacing-2); font-size: var(--font-size-2xs); color: var(--muted); }
+  details.vars summary { cursor: pointer; user-select: none; }
+  .tpl-vars { line-height: 2; margin-top: var(--spacing-1-5); }
+  .tpl-vars code { background: var(--color-background-muted); color: var(--muted); padding: 1px var(--spacing-1);
+    border-radius: var(--radius-inner); font-size: var(--font-size-2xs); }
+  .pre-box { white-space: pre-wrap; word-break: break-word; background: var(--color-background-body);
+    border: 1px solid var(--line); border-radius: var(--radius-element); padding: var(--spacing-3);
+    font-size: var(--font-size-xs); line-height: 1.7; margin-top: var(--spacing-2); }
+  .checks { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+  .checks label { margin: 0; display: inline-flex; align-items: center; gap: var(--spacing-1-5);
+    font-weight: var(--font-weight-medium); font-size: var(--font-size-xs); border: 1px solid var(--line);
+    border-radius: var(--radius-element); padding: var(--spacing-1-5) var(--spacing-2); cursor: pointer;
+    background: var(--card); }
+  .checks label:has(input:checked) { border-color: var(--color-accent); background: var(--accent-soft); }
+  .switch input, .checks input { accent-color: var(--color-accent); }
+  .wh-row { border: 1px solid var(--line); border-radius: var(--radius-element); padding: var(--spacing-3);
+    margin-bottom: var(--spacing-2); background: var(--color-background-body); }
+  .wh-row .row1, .wh-row .row2 { display: flex; gap: var(--spacing-2); align-items: center; }
+  .wh-row .row2 { margin-top: var(--spacing-2); }
+  .wh-row input { flex: 1; min-width: 0; padding: var(--spacing-1-5) var(--spacing-2);
+    border: 1px solid var(--color-border-control); border-radius: var(--radius-inner); font: inherit;
+    font-size: var(--font-size-xs); color: var(--ink); background: var(--card); }
+  .wh-row input.name-in { max-width: 170px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: var(--spacing-2); margin-top: var(--spacing-5);
+    padding-top: var(--spacing-4); border-top: 1px solid var(--line); }
+  .switch { display: inline-flex; align-items: center; gap: var(--spacing-2); font-size: var(--font-size-sm); cursor: pointer; }
+  #toast { position: fixed; right: var(--spacing-5); bottom: var(--spacing-5); z-index: 99; display: none;
+    max-width: 420px; background: var(--color-background-inverted); color: var(--color-on-accent);
+    padding: var(--spacing-3) var(--spacing-4); border-radius: var(--radius-element); font-size: var(--font-size-xs);
+    box-shadow: var(--shadow-high); line-height: 1.5; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } }
+</style>
+<script type="text/javascript">
+  window._TMapSecurityConfig = {
+    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__',
+  };
+</script>
+<script src="https://map.qq.com/api/gljs?v=1.exp"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>快递轨迹监控</h1>
+      <div class="sub" id="sub">加载中…</div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="btn-add">新增单号</button>
+      <button id="btn-refresh">手动更新</button>
+      <button id="btn-schedule">自动更新</button>
+      <button id="btn-notify">通知设置</button>
+    </div>
+  </header>
+
+  <div class="chips" id="chips"></div>
+
+  <section class="card">
+    <h2>监控中 <span id="order-count"></span></h2>
+    <div class="orders" id="orders"></div>
+  </section>
+
+  <div id="detail-wrap" style="display:none">
+    <div class="banner" id="quota-banner" style="display:none"></div>
+    <div class="stats" id="stats"></div>
+    <div class="grid">
+      <section class="card">
+        <h2>物流轨迹 <span id="detail-num" style="font-variant-numeric:tabular-nums"></span><span id="channel-tag"></span></h2>
+        <div class="route"><span class="dot"></span><span id="origin"></span><span class="arrow"></span><span id="destination"></span></div>
+        <ul class="timeline" id="timeline"></ul>
+      </section>
+      <section class="card">
+        <h2>轨迹地图</h2>
+        <div id="map"></div>
+        <div class="map-note" id="map-note"></div>
+        <div class="snap" id="snap"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>数据来源 快递100 · 免 Key 优先，失败回退 API Key</span>
+    <a href="https://api.kuaidi100.com" target="_blank" rel="noreferrer">控制台余量</a>
+  </footer>
+</div>
+
+<!-- 单号弹窗 -->
+<div class="modal" id="modal-order">
+  <div class="panel">
+    <h3 id="order-modal-title">新增快递单号</h3>
+    <div class="field"><label>快递单号</label><input type="text" id="f-number" placeholder="SF0000000000000"></div>
+    <div class="field"><label>手机尾号</label><input type="text" id="f-phone" placeholder="例如 1234"><div class="hint">顺丰单号需收/寄件人手机号后4位；留空则使用 config.json 里的 default_phone</div></div>
+    <div class="field"><label>备注</label><input type="text" id="f-note" placeholder="样品寄回 / 成都供应商"></div>
+    <div class="field"><label>通知群</label><div class="checks" id="f-wh"></div></div>
+    <div class="modal-foot">
+      <button id="order-cancel">取消</button>
+      <button class="primary" id="order-save">保存并抓取</button>
+    </div>
+  </div>
+</div>
+
+<!-- 自动更新设置弹窗 -->
+<div class="modal" id="modal-schedule">
+  <div class="panel">
+    <h3>自动更新</h3>
+    <label class="switch" style="margin-bottom:var(--spacing-4)"><input type="checkbox" id="s-enabled"> 开启自动更新</label>
+    <div class="field">
+      <label>更新方式</label>
+      <div class="checks">
+        <label><input type="radio" name="s-mode" value="interval"> 按周期间隔</label>
+        <label><input type="radio" name="s-mode" value="daily"> 每天定时</label>
+      </div>
+    </div>
+    <div class="field" id="s-interval-box">
+      <label>间隔</label>
+      <div class="inp-row">
+        <input class="inp inp-num" type="number" id="s-hours" min="0" max="168"> 小时
+        <input class="inp inp-num" type="number" id="s-minutes" min="0" max="59"> 分钟
+        <span class="hint" style="margin:0">默认 3 小时</span>
+      </div>
+    </div>
+    <div class="field" id="s-daily-box" style="display:none">
+      <label>每天更新时间</label>
+      <input class="inp inp-time" type="time" id="s-daily-time">
+    </div>
+    <div class="hint" id="s-next" style="margin-bottom:var(--spacing-3)"></div>
+    <div class="field" style="border-top:1px solid var(--line);padding-top:var(--spacing-4)">
+      <label>账户总配额</label>
+      <div class="inp-row">
+        <input class="inp inp-num" type="number" id="s-quota-total" min="0" max="100000"> 次
+        <label class="switch" style="margin-left:var(--spacing-2)"><input type="checkbox" id="s-quota-stop"> 用完暂停</label>
+      </div>
+      <div class="hint">按「总配额 − 本地调用」估算，以官网控制台「账户余量」为准</div>
+    </div>
+    <div class="modal-foot">
+      <button id="sched-cancel">关闭</button>
+      <button class="primary" id="sched-save">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通知设置弹窗 -->
+<div class="modal" id="modal-notify">
+  <div class="panel">
+    <h3>通知设置</h3>
+    <div id="wh-list"></div>
+    <div style="margin:var(--spacing-2) 0 var(--spacing-4)"><button class="sm" id="btn-add-wh">+ 新增 Webhook</button></div>
+    <div class="field">
+      <label>触发条件</label>
+      <div class="checks">
+        <label><input type="checkbox" id="c-on-change"> 轨迹变化</label>
+        <label><input type="checkbox" id="c-on-delivering"> 派送</label>
+        <label><input type="checkbox" id="c-on-signed"> 签收</label>
+      </div>
+      <div class="hint">阶段类条件每个单号只触发一次</div>
+    </div>
+    <div class="field" style="border-top:1px solid var(--line);padding-top:var(--spacing-4)">
+      <label>通知模板（Markdown）</label>
+      <textarea id="n-template" class="tpl-area" spellcheck="false"></textarea>
+      <div class="tpl-tools">
+        <button class="sm" id="btn-tpl-preview">预览</button>
+        <button class="sm ghost" id="btn-tpl-reset">恢复默认</button>
+        <button class="sm ghost" id="btn-tpl-test">按模板发到通知群</button>
+      </div>
+      <details class="vars"><summary>可用变量</summary>
+        <div class="tpl-vars">
+          <code>{{number}}</code> <code>{{note}}</code> <code>{{ship_date}}</code> <code>{{ship_weekday}}</code>
+          <code>{{ship_time}}</code> <code>{{ship_city}}</code> <code>{{ship_text}}</code> <code>{{elapsed}}</code>
+          <code>{{elapsed_days}}</code> <code>{{elapsed_day_no}}</code> <code>{{duration}}</code> <code>{{duration_label}}</code>
+          <code>{{total_days}}</code> <code>{{signed_date}}</code> <code>{{delivered_line}}</code> <code>{{status}}</code>
+          <code>{{origin}}</code> <code>{{destination}}</code> <code>{{route}}</code> <code>{{latest_time}}</code>
+          <code>{{latest_context}}</code> <code>{{triggers}}</code> <code>{{updated_at}}</code>
+        </div>
+      </details>
+      <div class="hint">预览不会发送消息</div>
+      <div id="n-preview" class="pre-box" style="display:none"></div>
+    </div>
+    <div class="modal-foot">
+      <button id="notify-cancel">关闭</button>
+      <button class="primary" id="notify-save">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script id="monitor-state" type="application/json">__STATE_JSON__</script>
+<script>
+const API = 'http://127.0.0.1:8767';
+const LS_KEY = 'express_monitor_config_v2';
+let state = JSON.parse(document.getElementById('monitor-state').textContent);
+let apiOk = false;
+let activeNumber = '';
+let editingNumber = null;
+let mapInstance = null;
+let scheduler = {};
+let usage = {};
+let quota = state.quota || {};
+const DEFAULT_TPL = [
+  '### 快递轨迹更新 · {{number}}',
+  '> 备注：{{note}}',
+  '**寄出**：{{ship_date}}（{{ship_weekday}}）{{ship_time}} · 从 {{ship_city}}',
+  '**路线**：{{origin}} → {{destination}}',
+  '**状态**：<font color="info">{{status}}</font>',
+  '**最新节点**：{{latest_time}} {{latest_context}}',
+  '**已寄出**：{{elapsed}}（第 {{elapsed_day_no}} 天）',
+  '**{{duration_label}}**：{{duration}}{{delivered_line}}',
+  '**触发条件**：{{triggers}}'
+].join('\n');
+
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.style.display = 'block';
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4200);
+}
+function cfg() { return state.config || {webhooks:[], orders:[], notify_on_change:true, last_signature:{}}; }
+function traces() { return state.traces || {}; }
+function whName(id) { const w = cfg().webhooks.find(x => x.id === id); return w ? (w.name || '未命名') : ''; }
+
+async function api(path, body) {
+  const opt = body === undefined ? {method:'GET', cache:'no-store'} : {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  };
+  const r = await fetch(API + path, opt);
+  return await r.json();
+}
+// 弹窗行为：打开时锁定背景滚动；点遮罩或按 Esc 关闭（只响应从遮罩上开始的点击，避免拖动误关）
+function syncModalState() {
+  document.body.classList.toggle('modal-open', !!document.querySelector('.modal.show'));
+}
+new MutationObserver(syncModalState).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class']});
+document.querySelectorAll('.modal').forEach(m => {
+  let downOnBackdrop = false;
+  m.addEventListener('mousedown', e => { downOnBackdrop = (e.target === m); });
+  m.addEventListener('click', e => {
+    if (e.target !== m || !downOnBackdrop) return;
+    e.stopPropagation();
+    m.classList.remove('show');
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('.modal.show').forEach(m => m.classList.remove('show'));
+});
+
+async function init() {
+  try {
+    const d = await api('/api/state');
+    if (d.ok) { apiOk = true; state = {config:d.config, traces:d.traces}; scheduler = d.scheduler || {}; usage = d.usage || state.usage || {}; quota = d.quota || state.quota || {}; }
+  } catch (e) { apiOk = false; }
+  if (!apiOk) {
+    usage = state.usage || {};
+    quota = state.quota || quota;
+    const cached = localStorage.getItem(LS_KEY);
+    if (cached) { try { state.config = JSON.parse(cached); } catch(e) {} }
+  } else {
+    localStorage.setItem(LS_KEY, JSON.stringify(state.config));
+  }
+  const orders = cfg().orders || [];
+  activeNumber = orders.length ? orders[0].number : '';
+  renderAll();
+  if (!apiOk) toast('本地交互服务未启动，配置修改仅保存在浏览器；运行 python server.py 后可同步到文件并启用自动更新。');
+}
+async function saveConfig(nextCfg, renames) {
+  state.config = nextCfg;
+  localStorage.setItem(LS_KEY, JSON.stringify(nextCfg));
+  if (apiOk) {
+    const payload = renames && renames.length ? {config: nextCfg, renames} : {config: nextCfg};
+    const d = await api('/api/config', payload);
+    if (!d.ok) throw new Error(d.error || '保存失败');
+    state = {config:d.config, traces:d.traces, rendered_at:d.rendered_at || state.rendered_at};
+    scheduler = d.scheduler || scheduler;
+    usage = d.usage || usage;
+    quota = d.quota || quota;
+    if (d.quota) { state.quota = d.quota; }
+  }
+  renderAll();
+}
+function condText() {
+  const c = cfg().notify_conditions || {};
+  const arr = [];
+  if (c.on_change) arr.push('轨迹变化');
+  if (c.on_delivering) arr.push('派送');
+  if (c.on_signed) arr.push('签收');
+  return arr.length ? arr.join(' / ') : '不通知';
+}
+function scheduleText() {
+  const s = cfg().schedule || {};
+  if (!s.enabled || s.mode === 'off') return '自动更新：已关闭';
+  if (s.mode === 'daily') return '自动更新：每天 ' + (s.daily_time || '09:00');
+  const parts = [];
+  if (s.interval_hours) parts.push(s.interval_hours + '小时');
+  if (s.interval_minutes) parts.push(s.interval_minutes + '分钟');
+  return '自动更新：每 ' + parts.join(' ');
+}
+
+function fmtDuration(a, b) {
+  if (!a || !b) return '--';
+  const t1 = new Date(a.replace(/-/g, '/')).getTime();
+  const t2 = new Date(b.replace(/-/g, '/')).getTime();
+  if (isNaN(t1) || isNaN(t2) || t2 < t1) return '--';
+  let s = Math.floor((t2 - t1) / 1000);
+  const d = Math.floor(s / 86400); s %= 86400;
+  const h = Math.floor(s / 3600); s %= 3600;
+  const m = Math.floor(s / 60);
+  const parts = [];
+  if (d) parts.push(d + '天');
+  if (h) parts.push(h + '小时');
+  if (m || !parts.length) parts.push(m + '分');
+  return parts.join(' ');
+}
+function nowStr() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function wkOf(s) {
+  const d = new Date(String(s || '').replace(/-/g, '/'));
+  return isNaN(d.getTime()) ? '' : '周' + '日一二三四五六'[d.getDay()];
+}
+function dayNo(a, b) {
+  const d1 = new Date(String(a || '').replace(/-/g, '/') + ' 00:00:00');
+  const d2 = new Date(String(b || '').replace(/-/g, '/') + ' 00:00:00');
+  if (isNaN(d1) || isNaN(d2)) return 0;
+  return Math.max(Math.round((d2 - d1) / 86400000), 0) + 1;
+}
+function bracketCity(s) {
+  const m = String(s || '').match(/[\[【]([^】\]]{1,20})[\]】]/);
+  return m ? m[1] : '';
+}
+function infoOf(num) {
+  const t = traces()[num] || {};
+  const nodes = t.nodes || [];
+  const first = nodes[0] || {}, last = nodes[nodes.length - 1] || {};
+  const signed = /已签收|签收人|本人签收|代签收/.test((t.status || '') + (last.context || '') + (last.status || ''));
+  const signedNode = signed ? [...nodes].reverse().find(n => /签收/.test((n.context || '') + (n.status || ''))) : null;
+  const end = signedNode || last;
+  return {t, nodes, first, last, signed, end, duration: fmtDuration(first.time, end.time)};
+}
+function statusClass(status) { return /已签收|签收/.test(status || '') ? ' done' : (/抓取失败/.test(status || '') ? ' err' : ''); }
+
+function renderAll() {
+  const orders = cfg().orders || [];
+  const signedCount = orders.filter(o => infoOf(o.number).signed).length;
+  const changed = orders.filter(o => o.enabled !== false).length;
+  const quotaHit = orders.some(o => (traces()[o.number] || {}).quota_exhausted);
+  const qi = quota || {};
+  const schedTxt = scheduleText().replace('自动更新：', '自动更新 ');
+  $('sub').innerHTML = `<span class="live-dot${apiOk ? '' : ' off'}"></span><span>${esc(schedTxt)} · 下次 ${esc((scheduler.next_run || '--').slice(5, 16))}</span>`;
+  const remainTxt = qi.remaining == null ? '未设置' : `${qi.remaining} / ${qi.total}`;
+  const chips = [
+    ['单号', orders.length],
+    ['在途 / 已签收', `${changed - signedCount} / ${signedCount}`],
+    ['Key 配额', remainTxt, false, !!(qi.low || qi.exhausted)],
+    ['今日查询', `免Key ${usage.today_free || 0} · Key ${usage.today_paid || 0}`]
+  ];
+  $('chips').innerHTML = chips.map(([k, v, _s, warn]) =>
+    `<div class="chip${warn ? ' warn' : ''}"${warn ? ' title="配额偏低：以官网控制台余量或「自动更新」中的总配额为准"' : ''}>${esc(k)}<b>${esc(v)}</b></div>`
+  ).join('');
+  $('order-count').textContent = `${orders.length} 单${quotaHit ? ' · 上次抓取失败' : ''}`;
+
+  const box = $('orders');
+  if (!orders.length) {
+    box.innerHTML = '<div class="empty">还没有单号，点右上角「新增单号」开始。</div>';
+  } else {
+    box.innerHTML = orders.map(o => {
+      const {t, nodes, first, last, end, duration, signed} = infoOf(o.number);
+      const stale = !!(t.error && nodes.length);
+      const status = stale ? (t.status || '待抓取') : (t.error ? '抓取失败' : (t.status || '待抓取'));
+      const whs = (o.webhook_ids || []).map(whName).filter(Boolean).join('、') || '不通知';
+      const ship = first.time || '', shipDate = ship.slice(0, 10), shipClock = ship.slice(11, 16);
+      const shipCity = bracketCity(first.context) || t.origin || '';
+      const elapsed = ship ? fmtDuration(ship, nowStr()) : '--';
+      const elapsedDays = ship ? Math.max(dayNo(shipDate, nowStr().slice(0, 10)) - 1, 0) : 0;
+      const delivered = signed && end.time ? end.time : '';
+      const totalDays = (signed && ship && delivered) ? dayNo(shipDate, delivered.slice(0, 10)) : 0;
+      const shipLine = ship
+        ? `寄出：<b>${esc(shipDate)}（${wkOf(shipDate)}）${esc(shipClock)}</b>${shipCity ? ' · 从 ' + esc(shipCity) : ''}<br>
+           已寄出：<b>${esc(elapsed)}</b>（第 ${elapsedDays + 1} 天）<br>`
+        : '寄出：暂无揽收记录<br>';
+      const endLine = signed
+        ? `送达：<b>${esc(delivered.slice(0, 10))}（${wkOf(delivered.slice(0, 10))}）${esc(delivered.slice(11, 16))}</b><br>
+           全程共 <b>${totalDays} 天</b>（${esc(duration)}）`
+        : `在途已耗时：<b>${esc(duration || '--')}</b>`;
+      return `<div class="order ${o.number === activeNumber ? 'active' : ''}" data-num="${esc(o.number)}">
+        <div class="order-top"><span class="order-num">${esc(o.number)}</span><span class="badge${statusClass(status)}">${esc(status)}</span></div>
+        <div class="order-meta">
+          ${o.note ? '备注：' + esc(o.note) + '<br>' : ''}
+          ${stale ? '<span style="color:var(--warn)">⚠ 本次抓取失败，显示上次有效轨迹</span><br>' : ''}
+          ${shipLine}
+          最新：${esc(last.time || '--')}<br>
+          ${endLine}
+        </div>
+        <div class="order-foot">
+          <span class="tag">${esc(whs)}</span>
+          <span>
+            <button class="ghost sm" data-act="update" data-num="${esc(o.number)}">更新</button>
+            <button class="ghost sm" data-act="update-key" data-num="${esc(o.number)}" title="跳过免 Key 免费额度，直接用 API Key 查询（成功一次消耗 1 次 Key 配额）">Key查询</button>
+            <button class="ghost sm" data-act="edit" data-num="${esc(o.number)}">编辑</button>
+            <button class="ghost sm" data-act="notify" data-num="${esc(o.number)}">发通知</button>
+            <button class="ghost sm danger" data-act="del" data-num="${esc(o.number)}">删除</button>
+          </span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  renderDetail();
+}
+
+function renderDetail() {
+  const wrap = $('detail-wrap');
+  const order = (cfg().orders || []).find(o => o.number === activeNumber);
+  const {t, nodes, first, last, signed, end, duration} = infoOf(activeNumber);
+  if (!order || (!nodes.length && !t.error)) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  const banner = $('quota-banner');
+  if (t.error) {
+    banner.style.display = 'block';
+    let tip = '';
+    if (t.quota_exhausted) {
+      tip = '到官网控制台充值或更换 apiKey 后点「手动更新」。';
+    } else if (nodes.length) {
+      tip = '可稍后点「手动更新」重试。';
+    }
+    const errText = t.quota_exhausted ? '今日免费额度已耗尽' : t.error;
+    banner.innerHTML = '<b>' + (t.quota_exhausted ? '今日免 Key 额度已用完' : '抓取失败') + '</b>'
+      + (nodes.length ? ' · 当前为上次有效轨迹' : '') + '<br>' + esc(errText) + (tip ? '<br>' + tip : '');
+  } else {
+    banner.style.display = 'none';
+  }
+  $('detail-num').textContent = order.number;
+  $('channel-tag').textContent = t.query_channel ? '· ' + t.query_channel : '';
+  $('stats').innerHTML = `
+    <div class="stat"><div class="k">${signed ? '全程总耗时' : '在途已耗时'}</div>
+      <div class="v">${esc(duration)}</div></div>
+    <div class="stat"><div class="k">揽收</div><div class="v sm">${esc(first.time || '--')}</div></div>
+    <div class="stat"><div class="k">${signed ? '签收' : '最新节点'}</div><div class="v sm">${esc(end.time || '--')}</div></div>`;
+  $('origin').textContent = t.origin || '起点未知';
+  $('destination').textContent = t.destination || '目的地待更新';
+  const tl = $('timeline');
+  const WK = '日一二三四五六';
+  function tlItem(n, isLatest) {
+    const raw = String(n.time || '').trim();
+    const [d, t] = raw.split(/\s+/);
+    const hm = (t || '').slice(0, 5) || '--:--';
+    const dt = new Date(String(d || '').replace(/-/g, '/'));
+    const wk = isNaN(dt.getTime()) ? '' : '周' + WK[dt.getDay()];
+    return `<li class="${isLatest ? 'is-latest' : ''}">
+      <div class="tl-time">
+        <div class="tl-hms"><span class="tl-clock">${esc(hm)}</span><span class="tl-wk">${wk}</span></div>
+        <span class="tl-day">${esc(String(d || '').replace(/-/g, '.'))}</span>
+      </div>
+      <div class="tl-rail"><i class="tl-dot"></i></div>
+      <div class="tl-body">
+        <div class="tl-text">${esc(n.context)}</div>
+        ${n.status ? `<div class="tl-tags"><span class="t-status">${esc(n.status)}</span></div>` : ''}
+      </div>
+    </li>`;
+  }
+  tl.innerHTML = nodes.length
+    ? [...nodes].reverse().map((n, i) => tlItem(n, i === 0)).join('')
+    : `<li class="tl-empty"><div class="tl-text">${esc(t.error || '暂无轨迹')}</div></li>`;
+
+  // 每日历史快照
+  const hist = t.history || [];
+  $('snap').innerHTML = hist.length
+    ? '<div class="snap-title">每日快照 · 最近 6 次</div>'
+      + '<table><tr><th>更新时间</th><th>状态</th><th>节点</th></tr>'
+      + hist.slice(-6).reverse().map(h => `<tr><td>${esc(h.updated_at)}</td><td>${esc(h.status)}</td><td>${h.node_count}</td></tr>`).join('')
+      + '</table>'
+    : '';
+  renderMap(order, t, nodes, last);
+}
+
+// 城市坐标（GCJ-02，仅用于轨迹城市示意标注）
+const CITY = {
+  '成都': [30.5728, 104.0668], '深圳': [22.5431, 114.0579], '东莞': [23.0207, 113.7518],
+  '广州': [23.1291, 113.2644], '杭州': [30.2741, 120.1551], '南京': [32.0603, 118.7969],
+  '北京': [39.9042, 116.4074], '上海': [31.2304, 121.4737], '武汉': [30.5928, 114.3055],
+  '西安': [34.3416, 108.9398], '重庆': [29.5630, 106.5516], '长沙': [28.2282, 112.9388],
+  '郑州': [34.7466, 113.6254], '苏州': [31.2989, 120.5853], '天津': [39.3434, 117.3616],
+  '绵阳': [31.4675, 104.6792], '德阳': [31.1279, 104.3987], '眉山': [30.0781, 103.8481],
+  '资阳': [30.1226, 104.6432], '南充': [30.8371, 106.0875], '宜宾': [28.7513, 104.6434],
+  '泸州': [28.8720, 105.4417], '乐山': [29.5522, 103.7656], '达州': [31.2093, 107.5023],
+  '合肥': [31.8206, 117.2272], '宁波': [29.8683, 121.5440], '佛山': [23.0218, 113.1219],
+  '中山': [22.5177, 113.3928], '惠州': [23.1115, 114.4162], '珠海': [22.2710, 113.5767],
+  '厦门': [24.4798, 118.0894], '福州': [26.0745, 119.2965], '济南': [36.6512, 117.1201],
+  '青岛': [36.0671, 120.3826], '昆明': [25.0389, 102.7183], '贵阳': [26.6470, 106.6302],
+  '枫桥': [31.3247, 120.5832], '科技园': [22.5400, 113.9500]
+};
+function cityOf(text) {
+  const m = String(text || '').match(/[\[【]([^】\]]{2,12})[\]】]/);
+  const raw = m ? m[1] : '';
+  for (const k of Object.keys(CITY)) if (raw.includes(k) || String(text || '').includes(k)) return k;
+  return null;
+}
+function renderMap(order, t, nodes, last) {
+  if (mapInstance) { try { mapInstance.destroy(); } catch(e) {} mapInstance = null; }
+  const points = [];
+  function addPoint(name, label) {
+    const xy = CITY[name];
+    if (!xy || points.some(p => p.name === name)) return;
+    points.push({name, label, lat:xy[0], lng:xy[1]});
+  }
+  const originCity = Object.keys(CITY).find(k => (t.origin || '').includes(k));
+  if (originCity) addPoint(originCity, '起点');
+  nodes.forEach(n => { const c = cityOf(n.context); if (c) addPoint(c, n === last ? '最新' : '途经'); });
+  const destCity = Object.keys(CITY).find(k => (t.destination || '').includes(k));
+  if (destCity) addPoint(destCity, '目的地');
+
+  let note = '城市示意标注，非精确路线。';
+  if (!t.destination) note += ' 目的地待签收后补充。';
+  if (!points.length) note += ' 暂无可定位城市。';
+  $('map-note').textContent = note;
+
+  if (typeof TMap === 'undefined' || !points.length) {
+    $('map').innerHTML = '<div class="map-fallback">地图暂不可用（需联网）或暂无可定位城市。</div>';
+    return;
+  }
+  mapInstance = new TMap.Map('map', {
+    zoom: points.length > 1 ? 5 : 11,
+    center: new TMap.LatLng(points[0].lat, points[0].lng)
+  });
+  const styles = {};
+  points.forEach((p, i) => {
+    // 取 Astryx neutral 主题语义色：success / error / info
+    const color = p.label === '起点' ? '#198100' : (p.label === '目的地' ? '#c9303a' : '#0074e2');
+    styles['s' + i] = new TMap.MarkerStyle({
+      width: 24, height: 32, anchor: {x:12, y:32},
+      src: 'data:image/svg+xml,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32" viewBox="0 0 24 32"><path d="M12 0C5.4 0 0 5.4 0 12c0 8.4 12 20 12 20s12-11.6 12-20C24 5.4 18.6 0 12 0z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>`)
+    });
+  });
+  new TMap.MultiMarker({
+    map: mapInstance, styles,
+    geometries: points.map((p, i) => ({id:'p'+i, styleId:'s'+i, position:new TMap.LatLng(p.lat, p.lng),
+      properties:{title:p.name + '（' + p.label + '）'}}))
+  });
+  if (points.length > 1) {
+    new TMap.MultiPolyline({
+      map: mapInstance,
+      styles:{line:new TMap.PolylineStyle({color:'#0074e2', width:4, borderWidth:1, borderColor:'#ffffff', lineCap:'round'})},
+      geometries:[{id:'route', styleId:'line', paths:points.map(p => new TMap.LatLng(p.lat, p.lng))}]
+    });
+    mapInstance.fitBounds(new TMap.LatLngBounds(
+      new TMap.LatLng(Math.min(...points.map(p=>p.lat)), Math.min(...points.map(p=>p.lng))),
+      new TMap.LatLng(Math.max(...points.map(p=>p.lat)), Math.max(...points.map(p=>p.lng)))
+    ), {padding:60});
+  }
+}
+
+// 事件绑定
+$('orders').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]');
+  if (btn) {
+    e.stopPropagation();
+    const num = btn.dataset.num, act = btn.dataset.act;
+    if (act === 'edit') { openOrderModal(num); return; }
+    if (act === 'update') { await refreshNumbers([num]); return; }
+    if (act === 'update-key') { await refreshNumbers([num], true); return; }
+    if (act === 'del') {
+      if (!confirm('确定删除单号 ' + num + ' 的监控？')) return;
+      const next = JSON.parse(JSON.stringify(cfg()));
+      next.orders = next.orders.filter(o => o.number !== num);
+      try { await saveConfig(next); toast('已删除 ' + num); }
+      catch(err) { toast('保存失败：' + err.message); }
+      return;
+    }
+    if (act === 'notify') {
+      if (!apiOk) { toast('请先运行 python server.py 启用通知功能'); return; }
+      try {
+        const d = await api('/api/notify', {number:num});
+        toast(d.ok ? '已发送通知：' + (d.results || []).map(r => r.name + (r.ok ? '✓' : '×' + r.error)).join('，') : '发送失败：' + d.error);
+      } catch(err) { toast('发送失败：' + err.message); }
+      return;
+    }
+  }
+  const card = e.target.closest('.order');
+  if (card) { activeNumber = card.dataset.num; renderAll(); }
+});
+
+function openOrderModal(num) {
+  editingNumber = num || null;
+  const order = num ? (cfg().orders || []).find(o => o.number === num) : null;
+  $('order-modal-title').textContent = order ? '编辑快递单号' : '新增快递单号';
+  $('f-number').value = order ? order.number : '';
+  $('f-number').disabled = false;
+  $('f-number').readOnly = false;
+  $('f-phone').value = order ? (order.phone || '') : (cfg().default_phone || '');
+  $('f-note').value = order ? (order.note || '') : '';
+  const picked = order ? (order.webhook_ids || []) : (cfg().webhooks || []).map(w => w.id);
+  $('f-wh').innerHTML = (cfg().webhooks || []).map(w =>
+    `<label><input type="checkbox" value="${esc(w.id)}" ${picked.includes(w.id) ? 'checked' : ''}> ${esc(w.name || '未命名')}</label>`
+  ).join('') || '<span class="hint">尚未配置通知群，可先在「通知设置」里添加。</span>';
+  $('modal-order').classList.add('show');
+}
+$('btn-add').onclick = () => openOrderModal(null);
+$('order-cancel').onclick = () => $('modal-order').classList.remove('show');
+$('order-save').onclick = async () => {
+  const number = $('f-number').value.trim();
+  if (!number) { toast('请填写快递单号'); return; }
+  const prev = editingNumber;
+  const renamed = !!(prev && prev !== number);
+  const next = JSON.parse(JSON.stringify(cfg()));
+  if (renamed && next.orders.some(o => o.number === number)) { toast('单号 ' + number + ' 已存在，换一个再改'); return; }
+  const src = prev ? next.orders.find(o => o.number === prev) : null;
+  const item = {
+    number,
+    company: (src && src.company) || 'shunfeng',
+    phone: $('f-phone').value.trim() || (cfg().default_phone || ''),
+    note: $('f-note').value.trim(),
+    webhook_ids: [...$('f-wh').querySelectorAll('input:checked')].map(i => i.value),
+    enabled: src ? (src.enabled !== false) : true
+  };
+  const idx = src ? next.orders.indexOf(src) : next.orders.findIndex(o => o.number === number);
+  if (idx >= 0) next.orders[idx] = item; else next.orders.push(item);
+  try {
+    await saveConfig(next, renamed ? [{from: prev, to: number}] : null);
+    activeNumber = number;
+    editingNumber = null;
+    $('modal-order').classList.remove('show');
+    if (apiOk) {
+      const d = await api('/api/refresh', {numbers:[number]});
+      if (d.ok) { state = {config:d.config, traces:d.traces, rendered_at:d.rendered_at || state.rendered_at}; scheduler = d.scheduler || scheduler; usage = d.usage || usage; quota = d.quota || quota; renderAll(); toast((renamed ? '已改单号并抓取 ' : '已保存并抓取 ') + number + ' 的最新轨迹'); }
+      else toast('已保存，但抓取失败：' + d.error);
+    } else toast('已保存到本地浏览器（本地服务未启动，暂未抓取）');
+  } catch(err) { toast('保存失败：' + err.message); }
+};
+
+function openNotifyModal() {
+  const wlist = $('wh-list');
+  wlist.innerHTML = (cfg().webhooks || []).map((w, i) => `
+    <div class="wh-row" data-i="${i}">
+      <div class="row1">
+        <input class="name-in" type="text" data-k="name" value="${esc(w.name || '')}" placeholder="备注，如 测试通知群">
+        <button class="sm ghost danger" data-act="del-wh">删除</button>
+      </div>
+      <div class="row2">
+        <input type="text" data-k="url" value="${esc(w.url || '')}" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...">
+        <button class="sm" data-act="test-wh">测试发送</button>
+      </div>
+    </div>`).join('') || '<div class="hint">暂无 Webhook，点击下方新增。</div>';
+  const c = cfg().notify_conditions || {on_change:true, on_delivering:false, on_signed:false};
+  $('c-on-change').checked = !!c.on_change;
+  $('c-on-delivering').checked = !!c.on_delivering;
+  $('c-on-signed').checked = !!c.on_signed;
+  $('n-template').value = cfg().notify_template || DEFAULT_TPL;
+  $('n-preview').style.display = 'none';
+  $('n-preview').textContent = '';
+  $('modal-notify').classList.add('show');
+}
+$('btn-tpl-reset').onclick = () => { $('n-template').value = DEFAULT_TPL; toast('已恢复默认模板，可再点「预览效果」查看'); };
+$('btn-tpl-preview').onclick = async () => {
+  if (!apiOk) { toast('请先运行 python server.py 启用模板预览'); return; }
+  try {
+    const d = await api('/api/notify/preview', {template: $('n-template').value, number: activeNumber});
+    if (!d.ok) { toast('预览失败：' + d.error); return; }
+    $('n-preview').textContent = d.content;
+    $('n-preview').style.display = 'block';
+  } catch(err) { toast('预览失败：' + err.message); }
+};
+$('btn-tpl-test').onclick = async () => {
+  if (!apiOk) { toast('请先运行 python server.py'); return; }
+  try {
+    const d = await api('/api/notify/template', {template: $('n-template').value, number: activeNumber});
+    toast(d.ok ? '模板测试已发送：' + (d.results || []).map(r => r.name + (r.ok ? '✓' : '×' + r.error)).join('，') : '发送失败：' + d.error);
+  } catch(err) { toast('发送失败：' + err.message); }
+};
+$('btn-notify').onclick = openNotifyModal;
+$('notify-cancel').onclick = () => $('modal-notify').classList.remove('show');
+$('btn-add-wh').onclick = () => {
+  const next = JSON.parse(JSON.stringify(cfg()));
+  next.webhooks.push({
+    id: 'wh_' + Date.now().toString(36),
+    name: '新通知群',
+    url: ''
+  });
+  state.config = next;
+  openNotifyModal();
+};
+$('wh-list').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const row = btn.closest('.wh-row');
+  const i = Number(row.dataset.i);
+  const act = btn.dataset.act;
+  const getVals = () => ({
+    name: row.querySelector('[data-k=name]').value.trim(),
+    url: row.querySelector('[data-k=url]').value.trim()
+  });
+  if (act === 'del-wh') {
+    const next = JSON.parse(JSON.stringify(cfg()));
+    const removed = next.webhooks[i];
+    next.webhooks.splice(i, 1);
+    next.orders.forEach(o => { o.webhook_ids = (o.webhook_ids || []).filter(id => id !== removed.id); });
+    state.config = next;
+    openNotifyModal();
+  } else if (act === 'test-wh') {
+    const {name, url} = getVals();
+    if (!apiOk) { toast('请先运行 python server.py 启用测试发送'); return; }
+    try {
+      const d = await api('/api/webhook/test', {name, url});
+      toast(d.ok ? `测试消息已发送到「${name || '未命名'}」` : '发送失败：' + d.error);
+    } catch(err) { toast('发送失败：' + err.message); }
+  }
+});
+$('notify-save').onclick = async () => {
+  const next = JSON.parse(JSON.stringify(cfg()));
+  [...$('wh-list').querySelectorAll('.wh-row')].forEach((row, i) => {
+    if (!next.webhooks[i]) return;
+    next.webhooks[i].name = row.querySelector('[data-k=name]').value.trim();
+    next.webhooks[i].url = row.querySelector('[data-k=url]').value.trim();
+  });
+  next.webhooks = next.webhooks.filter(w => w.url);
+  const validIds = new Set(next.webhooks.map(w => w.id));
+  next.orders.forEach(o => { o.webhook_ids = (o.webhook_ids || []).filter(id => validIds.has(id)); });
+  next.notify_conditions = {
+    on_change: $('c-on-change').checked,
+    on_delivering: $('c-on-delivering').checked,
+    on_signed: $('c-on-signed').checked
+  };
+  next.notify_on_change = next.notify_conditions.on_change;
+  next.notify_template = $('n-template').value;
+  try {
+    await saveConfig(next);
+    $('modal-notify').classList.remove('show');
+    toast('通知设置已保存');
+  } catch(err) { toast('保存失败：' + err.message); }
+};
+
+async function refreshNumbers(numbers, forceKey) {
+  if (!apiOk) { toast('请先运行 python server.py 启用在线刷新'); return; }
+  const btn = $('btn-refresh');
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = forceKey ? 'Key 查询中…' : '更新中…';
+  try {
+    const payload = numbers ? {numbers} : {};
+    if (forceKey) payload.force_key = true;
+    const d = await api('/api/refresh', payload);
+    if (d.ok) {
+      state = {config:d.config, traces:d.traces, rendered_at:d.rendered_at || new Date().toISOString().slice(0,19).replace('T',' ')};
+      scheduler = d.scheduler || scheduler;
+      usage = d.usage || usage;
+      quota = d.quota || quota;
+      renderAll();
+      const quotaHit = (d.summary || []).some(s => s.quota_exhausted);
+      if (quotaHit && !forceKey) {
+        toast('查询配额已用尽，暂显示上次轨迹；充值或更换 Key 后点「手动更新」重试。');
+      } else {
+        toast((forceKey ? 'Key 查询完成：' : '更新完成：') + (d.summary || []).map(s =>
+          s.number + (s.ok ? '（' + (s.channel || '') + '）' + (s.triggers && s.triggers.length ? ' 触发：' + s.triggers.join('、') : ' 无触发')
+                           : ' 失败：' + String(s.error || '').slice(0, 90))).join('；'));
+      }
+    } else toast('更新失败：' + d.error);
+  } catch(err) { toast('更新失败：' + err.message); }
+  btn.disabled = false; btn.textContent = label;
+}
+$('btn-refresh').onclick = () => refreshNumbers(null);
+
+// 自动更新设置
+function openScheduleModal() {
+  const s = cfg().schedule || {enabled:true, mode:'interval', daily_time:'09:00', interval_hours:3, interval_minutes:0};
+  $('s-enabled').checked = s.enabled !== false && s.mode !== 'off';
+  const mode = s.enabled === false || s.mode === 'off' ? (s.mode === 'daily' ? 'daily' : 'interval') : (s.mode || 'interval');
+  document.querySelector(`input[name=s-mode][value=${mode}]`).checked = true;
+  $('s-hours').value = s.interval_hours != null ? s.interval_hours : 3;
+  $('s-minutes').value = s.interval_minutes != null ? s.interval_minutes : 0;
+  $('s-daily-time').value = s.daily_time || '09:00';
+  const q = cfg().quota || {total:100, stop_when_empty:true};
+  $('s-quota-total').value = q.total != null ? q.total : 100;
+  $('s-quota-stop').checked = q.stop_when_empty !== false;
+  toggleScheduleMode();
+  $('s-next').textContent = scheduler.last_run
+    ? `上次 ${scheduler.last_run.slice(5, 16)} · 下次 ${(scheduler.next_run || '--').slice(5, 16)}`
+    : '由本地服务后台计时';
+  $('modal-schedule').classList.add('show');
+}
+function toggleScheduleMode() {
+  const mode = document.querySelector('input[name=s-mode]:checked').value;
+  $('s-interval-box').style.display = mode === 'interval' ? '' : 'none';
+  $('s-daily-box').style.display = mode === 'daily' ? '' : 'none';
+}
+document.querySelectorAll('input[name=s-mode]').forEach(r => r.addEventListener('change', toggleScheduleMode));
+$('btn-schedule').onclick = openScheduleModal;
+$('sched-cancel').onclick = () => $('modal-schedule').classList.remove('show');
+$('sched-save').onclick = async () => {
+  const mode = document.querySelector('input[name=s-mode]:checked').value;
+  const hours = Math.max(0, Math.min(168, parseInt($('s-hours').value, 10) || 0));
+  const minutes = Math.max(0, Math.min(59, parseInt($('s-minutes').value, 10) || 0));
+  if (mode === 'interval' && hours === 0 && minutes === 0) { toast('间隔小时与分钟不能同时为 0'); return; }
+  const next = JSON.parse(JSON.stringify(cfg()));
+  next.schedule = {
+    enabled: $('s-enabled').checked,
+    mode: $('s-enabled').checked ? mode : 'off',
+    daily_time: $('s-daily-time').value || '09:00',
+    interval_hours: hours,
+    interval_minutes: minutes
+  };
+  const qTotal = Math.max(0, Math.min(100000, parseInt($('s-quota-total').value, 10) || 0));
+  next.quota = Object.assign({}, cfg().quota || {}, {total: qTotal, stop_when_empty: $('s-quota-stop').checked});
+  try {
+    await saveConfig(next);
+    $('modal-schedule').classList.remove('show');
+    toast('自动更新设置已保存：' + scheduleText() + '，下次 ' + (scheduler.next_run || '未排期'));
+  } catch(err) { toast('保存失败：' + err.message); }
+};
+
+init();
+</script>
+</body>
+</html>

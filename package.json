@@ -1,0 +1,16 @@
+{
+  "name": "express-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "快递轨迹监控页面（UI 采用 Meta Astryx 设计系统 theme-neutral 的 token 与规范）",
+  "scripts": {
+    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@astryxdesign/cli": "^0.7.35",
+    "@astryxdesign/core": "^0.7.35",
+    "@astryxdesign/theme-neutral": "^0.7.35",
+    "@stylexjs/stylex": "^0.19.2"
+  }
+}

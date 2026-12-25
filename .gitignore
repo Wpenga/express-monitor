@@ -1,0 +1,21 @@
+# 运行数据与隐私信息（含 Webhook Key、快递单号、手机号尾号、轨迹明细）
+config.json
+traces.json
+usage.json
+history.json
+express-monitor.html
+
+# 备份与测试文件：统一放在 backup/，仅本地保留
+backup/
+tests/
+*.bak
+_check.js
+*.tmp
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Node
+node_modules/
