@@ -17,5 +17,11 @@ _check.js
 __pycache__/
 *.py[cod]
 
+# 部署数据与密钥（docker 部署时容器写入 ./data，本地配置复制进去）
+data/
+.env
+
 # Node
 node_modules/
+
+# 注意：dist/（前端构建产物）不再忽略，随仓库提交，服务器 git clone 后可直接 docker compose up

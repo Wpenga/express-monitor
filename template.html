@@ -46,6 +46,13 @@
   .live-dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--color-success); flex: none; }
   .live-dot.off { background: var(--color-error); }
   .actions { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+  /* 管理操作已迁移到 React 管理端（/），概览大屏只读展示 */
+  .actions,
+  #btn-add-wh,
+  [data-act="update"], [data-act="update-key"], [data-act="edit"],
+  [data-act="notify"], [data-act="del"], [data-act="del-wh"], [data-act="test-wh"] { display: none !important; }
+  /* 管理员登录后，概览卡片显示「编辑」按钮（位于复制左侧） */
+  body.is-admin [data-act="edit"] { display: inline-flex !important; }
   button { font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); cursor: pointer;
     border-radius: var(--radius-element); border: 1px solid var(--color-border-control);
     background: var(--card); color: var(--ink); padding: var(--spacing-2) var(--spacing-3);
@@ -66,29 +73,58 @@
   .chip b { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--ink);
     font-variant-numeric: tabular-nums; }
   .chip.warn, .chip.warn b { color: var(--color-text-warning); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-container); padding: var(--spacing-5); }
-  .card h2 { margin: 0 0 var(--spacing-4); font-size: var(--font-size-xs); color: var(--muted);
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-container); padding: 14px 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; color: var(--muted);
     font-weight: var(--font-weight-semibold); display: flex; align-items: center; gap: var(--spacing-2); }
   #channel-tag { font-weight: var(--font-weight-normal); color: var(--muted); }
-  .orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--spacing-3); }
-  .order { border: 1px solid var(--line); border-radius: var(--radius-element); padding: var(--spacing-4); cursor: pointer;
-    background: var(--card); transition: border-color .15s ease, box-shadow .15s ease; }
-  .order:hover { border-color: var(--color-border-emphasized); box-shadow: var(--shadow-low); }
-  .order.active { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+  .orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .order { position: relative; border: 1px solid var(--line); border-radius: var(--radius-container); padding: 12px 14px;
+    cursor: pointer; background: var(--card); overflow: hidden;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+  .order::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+    background: var(--color-text-info); opacity: 0; transition: opacity .15s ease; }
+  .order:hover { border-color: var(--color-border-emphasized); box-shadow: var(--shadow-med); transform: translateY(-1px); }
+  .order.active { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent), var(--shadow-med); }
   .order-top { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); }
-  .order-num { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); letter-spacing: .01em;
+  .order-num { font-size: 16px; font-weight: var(--font-weight-semibold); letter-spacing: .01em;
     font-variant-numeric: tabular-nums; }
-  .badge { display: inline-flex; align-items: center; padding: 2px var(--spacing-2); border-radius: var(--radius-full);
-    font-size: var(--font-size-2xs); font-weight: var(--font-weight-semibold); background: var(--info-soft);
+  .badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--radius-full);
+    font-size: 11px; font-weight: var(--font-weight-semibold); background: var(--info-soft);
     color: var(--color-text-info); white-space: nowrap; }
   .badge.done { background: var(--ok-soft); color: var(--color-text-success); }
   .badge.err { background: var(--danger-soft); color: var(--color-text-error); }
-  .order-meta { margin-top: var(--spacing-3); font-size: var(--font-size-xs); color: var(--muted); line-height: 1.8; }
-  .order-meta b { color: var(--ink); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
-  .order-foot { margin-top: var(--spacing-3); padding-top: var(--spacing-2); border-top: 1px solid var(--line);
+  /* 备注：强调色块 */
+  .order-note { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px;
+    padding: 4px 9px; border-radius: var(--radius-inner);
+    border-left: 3px solid var(--color-text-info);
+    background: color-mix(in srgb, var(--color-text-info) 9%, transparent);
+    color: var(--color-text-info); font-size: 12.5px; font-weight: var(--font-weight-semibold);
+    line-height: 1.45; word-break: break-word; }
+  .order-note .nk { flex: none; font-weight: var(--font-weight-medium); opacity: .7; }
+  /* 两个核心时效指标 */
+  .order-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .metric { background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: var(--radius-inner);
+    padding: 7px 10px 8px; min-width: 0; }
+  .metric .mk { display: block; font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .metric .mv { display: block; margin-top: 1px; font-size: 17px; font-weight: var(--font-weight-semibold);
+    color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.3; word-break: break-word; }
+  .metric .ms { display: block; margin-top: 0; font-size: 10.5px; color: var(--muted); }
+  .metric.hl .mv { color: var(--color-text-info); }
+  /* 寄出 / 最新 两行明细 */
+  .order-meta { margin-top: 8px; font-size: 12.5px; color: var(--muted);
+    display: grid; gap: 2px; }
+  .mrow { display: grid; grid-template-columns: 2.2em 1fr; gap: 6px; align-items: baseline; line-height: 1.5; }
+  .mrow .k { color: var(--muted); }
+  .mrow .v { color: var(--ink); font-variant-numeric: tabular-nums; word-break: break-word; }
+  .order-note + .order-meta { margin-top: 8px; }
+  .order-warn { margin-top: 6px; font-size: 11px; color: var(--color-text-warning); }
+  .order-foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line);
     display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); flex-wrap: wrap; }
-  .order-foot .acts { display: inline-flex; gap: 0; }
-  .tag { font-size: var(--font-size-2xs); padding: 1px var(--spacing-2); border-radius: var(--radius-inner);
+  .order-foot .acts { display: inline-flex; align-items: center; gap: var(--spacing-0-5); flex-wrap: wrap; }
+  .order-foot button.sm { font-size: 12px; padding: 3px 9px; }
+  .copy-btn { display: inline-flex; align-items: center; gap: var(--spacing-1); }
+  .copy-btn svg { width: 14px; height: 14px; flex: none; }
+  .tag { font-size: 11px; padding: 1px 8px; border-radius: var(--radius-inner);
     background: var(--color-background-muted); color: var(--muted); }
   .grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: var(--spacing-4); margin-top: var(--spacing-4); }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-3); margin-bottom: var(--spacing-4); }
@@ -133,10 +169,37 @@
     border-radius: var(--radius-inner); background: var(--color-background-muted); color: var(--muted);
     font-weight: var(--font-weight-medium); }
   @media (max-width: 560px) { .timeline li { grid-template-columns: 72px 14px 1fr; column-gap: var(--spacing-2); } }
-  #map { width: 100%; height: 420px; border-radius: var(--radius-element); overflow: hidden;
-    background: var(--color-background-muted); }
+  #map { position: relative; width: 100%; height: 340px; border-radius: var(--radius-element); overflow: hidden;
+    border: 1px solid var(--line);
+    background-color: color-mix(in srgb, var(--color-text-info) 5%, var(--color-background-muted));
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 10%, transparent) 1px, transparent 1px);
+    background-size: 20px 20px; }
+  #map svg { display: block; width: 100%; height: 100%; }
+  #map.is-tmap { background: #e9eef5; background-image: none; }
   .map-fallback { padding: var(--spacing-10) var(--spacing-4); text-align: center; color: var(--muted);
     font-size: var(--font-size-xs); }
+  .route-casing { fill: none; stroke: var(--card); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+  .route-line { fill: none; stroke: var(--color-text-info); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+  .route-dash { fill: none; stroke: var(--card); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 2 13;
+    animation: routeflow 1.1s linear infinite; }
+  @keyframes routeflow { to { stroke-dashoffset: -15; } }
+  .map-pin-title { font-size: 12.5px; font-weight: 700; fill: var(--ink); paint-order: stroke;
+    stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+  .map-pin-sub { font-size: 10px; fill: var(--muted); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+  .pin-pulse { transform-box: fill-box; transform-origin: center; animation: pinpulse 1.9s ease-out infinite; }
+  @keyframes pinpulse { 0% { opacity: .5; transform: scale(.9); } 100% { opacity: 0; transform: scale(2.6); } }
+  .map-caption { margin-top: 0; font-size: var(--font-size-2xs); color: var(--muted); }
+  .places { margin-top: var(--spacing-2); display: grid; gap: var(--spacing-2); }
+  .place-row { display: grid; grid-template-columns: 12px 1fr; gap: var(--spacing-2); align-items: start; }
+  .place-dot { width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--color-text-info);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-info) 16%, transparent); }
+  .place-dot.start { background: var(--color-text-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-success) 16%, transparent); }
+  .place-dot.end { background: var(--color-text-error); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-error) 16%, transparent); }
+  .place-head { display: flex; align-items: baseline; gap: var(--spacing-2); flex-wrap: wrap; }
+  .place-name { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--ink); }
+  .place-role { font-size: var(--font-size-2xs); color: var(--muted); }
+  .place-time { font-size: var(--font-size-2xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .place-text { margin-top: 1px; font-size: var(--font-size-2xs); color: var(--muted); line-height: 1.5; word-break: break-word; }
   .banner { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
     color: var(--color-text-warning); border-radius: var(--radius-element); padding: var(--spacing-3) var(--spacing-4);
     font-size: var(--font-size-xs); line-height: 1.7; margin-bottom: var(--spacing-4); }
@@ -214,12 +277,17 @@
     box-shadow: var(--shadow-high); line-height: 1.5; }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } }
 </style>
+<!-- 腾讯地图底图配置：
+     ① 在「自动更新与设置」里填了自己的腾讯地图 Key 时，前端用 __MAP_KEY__ 直连官方 SDK；
+     ② 未填 Key 时走 WorkBuddy 预览运行时的 Key 代理（__WB_HTTP_PORT__ / __WB_TMAP_SECRET__ 由运行时替换；
+         普通浏览器里保持占位符原样，检测到未替换会自动退化为自绘轨迹示意图）。 -->
 <script type="text/javascript">
   window._TMapSecurityConfig = {
-    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__',
+    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__'
   };
+  window.__MAP_KEY__ = "__MAP_KEY__";
+  window.__MAP_ENABLED__ = "__MAP_ENABLED__";
 </script>
-<script src="https://map.qq.com/api/gljs?v=1.exp"></script>
 </head>
 <body>
 <div class="wrap">
@@ -291,20 +359,21 @@
       <label>更新方式</label>
       <div class="checks">
         <label><input type="radio" name="s-mode" value="interval"> 按周期间隔</label>
-        <label><input type="radio" name="s-mode" value="daily"> 每天定时</label>
+        <label><input type="radio" name="s-mode" value="daily"> 每天固定时刻（可多个）</label>
       </div>
     </div>
     <div class="field" id="s-interval-box">
       <label>间隔</label>
       <div class="inp-row">
-        <input class="inp inp-num" type="number" id="s-hours" min="0" max="168"> 小时
-        <input class="inp inp-num" type="number" id="s-minutes" min="0" max="59"> 分钟
-        <span class="hint" style="margin:0">默认 3 小时</span>
+        每 <input class="inp inp-num" type="number" id="s-hours" min="1" max="24"> 小时的
+        <input class="inp inp-num" type="number" id="s-minutes" min="0" max="59"> 分
+        <span class="hint" style="margin:0">如 6 小时 0 分 → 00:00/06:00/12:00/18:00</span>
       </div>
     </div>
     <div class="field" id="s-daily-box" style="display:none">
-      <label>每天更新时间</label>
-      <input class="inp inp-time" type="time" id="s-daily-time">
+      <label>每天更新时间（可多个，逗号分隔）</label>
+      <input class="inp" type="text" id="s-daily-times" placeholder="03:00, 09:00, 18:00" style="width:100%">
+      <div class="hint">24 小时制 HH:MM，多个时刻用逗号分隔；如 03:00, 09:00, 18:00</div>
     </div>
     <div class="hint" id="s-next" style="margin-bottom:var(--spacing-3)"></div>
     <div class="field" style="border-top:1px solid var(--line);padding-top:var(--spacing-4)">
@@ -369,23 +438,23 @@
 
 <script id="monitor-state" type="application/json">__STATE_JSON__</script>
 <script>
-const API = 'http://127.0.0.1:8767';
+// 同源部署（局域网/公网/反代）用相对路径；仅本地直接双击打开的 file:// 页面回退到本机服务
+const API = location.protocol === 'file:' ? 'http://127.0.0.1:8767' : '';
 const LS_KEY = 'express_monitor_config_v2';
 let state = JSON.parse(document.getElementById('monitor-state').textContent);
 let apiOk = false;
 let activeNumber = '';
 let editingNumber = null;
-let mapInstance = null;
 let scheduler = {};
 let usage = {};
 let quota = state.quota || {};
 const DEFAULT_TPL = [
   '### 快递轨迹更新 · {{number}}',
   '> 备注：{{note}}',
-  '**寄出**：{{ship_date}}（{{ship_weekday}}）{{ship_time}} · 从 {{ship_city}}',
+  '**寄出**：<font color="warning">{{ship_date}}（{{ship_weekday}}）{{ship_time}}</font> · 从 {{ship_city}}',
   '**路线**：{{origin}} → {{destination}}',
   '**状态**：<font color="info">{{status}}</font>',
-  '**最新节点**：{{latest_time}} {{latest_context}}',
+  '**最新节点**：<font color="warning">{{latest_time}}</font> {{latest_context}}',
   '**已寄出**：{{elapsed}}（第 {{elapsed_day_no}} 天）',
   '**{{duration_label}}**：{{duration}}{{delivered_line}}',
   '**触发条件**：{{triggers}}'
@@ -401,12 +470,59 @@ function cfg() { return state.config || {webhooks:[], orders:[], notify_on_chang
 function traces() { return state.traces || {}; }
 function whName(id) { const w = cfg().webhooks.find(x => x.id === id); return w ? (w.name || '未命名') : ''; }
 
+const TOKEN_KEY = 'express_admin_token';
+let adminToken = null;
+let isAdmin = false;
+function readToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+function setAdminUi(ok) {
+  if (ok === isAdmin) { document.body.classList.toggle('is-admin', isAdmin); return; }
+  isAdmin = ok;
+  document.body.classList.toggle('is-admin', isAdmin);
+  renderAll();
+}
+async function syncAuth() {
+  const tok = readToken();
+  if (tok === adminToken) return;
+  const prev = isAdmin;
+  adminToken = tok;
+  let ok = false;
+  if (tok && apiOk) {
+    try {
+      const r = await fetch(API + '/api/auth/status', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+      const d = await r.json();
+      ok = !!(d && d.logged_in);
+    } catch (e) { ok = false; }
+  }
+  if (ok && !prev) {
+    // 登录后重新拉取完整配置（只读状态下的 Webhook 地址是脱敏的，避免保存时覆盖真实值）
+    try {
+      const d = await api('/api/state');
+      if (d && d.ok) {
+        state = { config: d.config, traces: d.traces, rendered_at: d.rendered_at || state.rendered_at };
+        scheduler = d.scheduler || scheduler; usage = d.usage || usage; quota = d.quota || quota;
+        try { localStorage.setItem(LS_KEY, JSON.stringify(state.config)); } catch (e) {}
+      }
+    } catch (e) { /* 忽略，下次同步重试 */ }
+  }
+  setAdminUi(ok);
+}
 async function api(path, body) {
-  const opt = body === undefined ? {method:'GET', cache:'no-store'} : {
-    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
-  };
+  const tok = readToken();
+  const headers = {};
+  if (tok) headers.Authorization = 'Bearer ' + tok;
+  let opt;
+  if (body === undefined) { opt = { method: 'GET', headers, cache: 'no-store' }; }
+  else { headers['Content-Type'] = 'application/json'; opt = { method: 'POST', headers, body: JSON.stringify(body) }; }
   const r = await fetch(API + path, opt);
-  return await r.json();
+  const data = await r.json();
+  if (r.status === 401 || (data && data.need_login)) {
+    if (isAdmin) { isAdmin = false; document.body.classList.remove('is-admin'); }
+    toast('管理员登录已失效，请重新登录后再操作');
+  }
+  return data;
+}
+function notifyParentChanged() {
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'express:data-changed' }, '*'); } catch (e) {}
 }
 // 弹窗行为：打开时锁定背景滚动；点遮罩或按 Esc 关闭（只响应从遮罩上开始的点击，避免拖动误关）
 function syncModalState() {
@@ -443,6 +559,7 @@ async function init() {
   const orders = cfg().orders || [];
   activeNumber = orders.length ? orders[0].number : '';
   renderAll();
+  if (apiOk) syncAuth();
   if (!apiOk) toast('本地交互服务未启动，配置修改仅保存在浏览器；运行 python server.py 后可同步到文件并启用自动更新。');
 }
 async function saveConfig(nextCfg, renames) {
@@ -457,6 +574,7 @@ async function saveConfig(nextCfg, renames) {
     usage = d.usage || usage;
     quota = d.quota || quota;
     if (d.quota) { state.quota = d.quota; }
+    notifyParentChanged();
   }
   renderAll();
 }
@@ -471,11 +589,13 @@ function condText() {
 function scheduleText() {
   const s = cfg().schedule || {};
   if (!s.enabled || s.mode === 'off') return '自动更新：已关闭';
-  if (s.mode === 'daily') return '自动更新：每天 ' + (s.daily_time || '09:00');
-  const parts = [];
-  if (s.interval_hours) parts.push(s.interval_hours + '小时');
-  if (s.interval_minutes) parts.push(s.interval_minutes + '分钟');
-  return '自动更新：每 ' + parts.join(' ');
+  if (s.mode === 'daily') {
+    const ts = (Array.isArray(s.times) && s.times.length) ? s.times : [s.daily_time || '09:00'];
+    return '自动更新：每天 ' + ts.join('、');
+  }
+  const h = Math.max(1, Math.min(24, parseInt(s.interval_hours, 10) || 3));
+  const m = Math.max(0, Math.min(59, parseInt(s.interval_minutes, 10) || 0));
+  return '自动更新：每 ' + h + ' 小时的第 ' + m + ' 分';
 }
 
 function fmtDuration(a, b) {
@@ -515,7 +635,11 @@ function infoOf(num) {
   const t = traces()[num] || {};
   const nodes = t.nodes || [];
   const first = nodes[0] || {}, last = nodes[nodes.length - 1] || {};
-  const signed = /已签收|签收人|本人签收|代签收/.test((t.status || '') + (last.context || '') + (last.status || ''));
+  const stTxt = String(nodes.length ? (last.status || '') : (t.status || '')).trim();
+  const lastTxt = (stTxt + ' ' + (last.context || '') + (nodes.length ? '' : ' ' + (t.status || ''))).trim();
+  const signed = !/待签收|未签收|拒签|拒收|签收异常|签收失败|无法签收/.test(lastTxt)
+    && (/^(签收|已签收|本人签收|代签收|已妥投|已投递)$/.test(stTxt)
+      || /已签收|签收成功|本人签收|代签收|签收人|已妥投|已投递|派送成功/.test(lastTxt));
   const signedNode = signed ? [...nodes].reverse().find(n => /签收/.test((n.context || '') + (n.status || ''))) : null;
   const end = signedNode || last;
   return {t, nodes, first, last, signed, end, duration: fmtDuration(first.time, end.time)};
@@ -549,7 +673,9 @@ function renderAll() {
     box.innerHTML = orders.map(o => {
       const {t, nodes, first, last, end, duration, signed} = infoOf(o.number);
       const stale = !!(t.error && nodes.length);
-      const status = stale ? (t.status || '待抓取') : (t.error ? '抓取失败' : (t.status || '待抓取'));
+      const nodeStatus = nodes.length ? ((nodes[nodes.length - 1] || {}).status || '') : '';
+      const liveStatus = nodeStatus || t.status || '';
+      const status = stale ? (liveStatus || '待抓取') : (t.error ? '抓取失败' : (liveStatus || '待抓取'));
       const whs = (o.webhook_ids || []).map(whName).filter(Boolean).join('、') || '不通知';
       const ship = first.time || '', shipDate = ship.slice(0, 10), shipClock = ship.slice(11, 16);
       const shipCity = bracketCity(first.context) || t.origin || '';
@@ -557,34 +683,36 @@ function renderAll() {
       const elapsedDays = ship ? Math.max(dayNo(shipDate, nowStr().slice(0, 10)) - 1, 0) : 0;
       const delivered = signed && end.time ? end.time : '';
       const totalDays = (signed && ship && delivered) ? dayNo(shipDate, delivered.slice(0, 10)) : 0;
-      const shipLine = ship
-        ? `寄出：<b>${esc(shipDate)}（${wkOf(shipDate)}）${esc(shipClock)}</b>${shipCity ? ' · 从 ' + esc(shipCity) : ''}<br>
-           已寄出：<b>${esc(elapsed)}</b>（第 ${elapsedDays + 1} 天）<br>`
-        : '寄出：暂无揽收记录<br>';
-      const endLine = signed
-        ? `送达：<b>${esc(delivered.slice(0, 10))}（${wkOf(delivered.slice(0, 10))}）${esc(delivered.slice(11, 16))}</b><br>
-           全程共 <b>${totalDays} 天</b>（${esc(duration)}）`
-        : `在途已耗时：<b>${esc(duration || '--')}</b>`;
-      return `<div class="order ${o.number === activeNumber ? 'active' : ''}" data-num="${esc(o.number)}">
-        <div class="order-top"><span class="order-num">${esc(o.number)}</span><span class="badge${statusClass(status)}">${esc(status)}</span></div>
-        <div class="order-meta">
-          ${o.note ? '备注：' + esc(o.note) + '<br>' : ''}
-          ${stale ? '<span style="color:var(--warn)">⚠ 本次抓取失败，显示上次有效轨迹</span><br>' : ''}
-          ${shipLine}
-          最新：${esc(last.time || '--')}<br>
-          ${endLine}
-        </div>
-        <div class="order-foot">
-          <span class="tag">${esc(whs)}</span>
-          <span>
-            <button class="ghost sm" data-act="update" data-num="${esc(o.number)}">更新</button>
-            <button class="ghost sm" data-act="update-key" data-num="${esc(o.number)}" title="跳过免 Key 免费额度，直接用 API Key 查询（成功一次消耗 1 次 Key 配额）">Key查询</button>
-            <button class="ghost sm" data-act="edit" data-num="${esc(o.number)}">编辑</button>
-            <button class="ghost sm" data-act="notify" data-num="${esc(o.number)}">发通知</button>
-            <button class="ghost sm danger" data-act="del" data-num="${esc(o.number)}">删除</button>
-          </span>
-        </div>
-      </div>`;
+      const row = [
+        `<div class="order-top"><span class="order-num">${esc(o.number)}</span><span class="badge${statusClass(status)}">${esc(status)}</span></div>`,
+        o.note ? `<div class="order-note"><span class="nk">备注</span><span class="nt">${esc(o.note)}</span></div>` : '',
+        `<div class="order-metrics">
+           ${signed
+             ? `<div class="metric hl"><span class="mk">全程总耗时</span><span class="mv">${esc(duration || '--')}</span><span class="ms">共 ${totalDays} 天</span></div>
+                <div class="metric"><span class="mk">已寄出</span><span class="mv">${esc(elapsed)}</span><span class="ms">第 ${elapsedDays + 1} 天</span></div>`
+             : `<div class="metric hl"><span class="mk">在途已耗时</span><span class="mv">${esc(duration || '--')}</span><span class="ms">签收后定格</span></div>
+                <div class="metric"><span class="mk">已寄出</span><span class="mv">${esc(elapsed)}</span><span class="ms">第 ${elapsedDays + 1} 天</span></div>`}
+         </div>`,
+        `<div class="order-meta">
+           <div class="mrow"><span class="k">寄出</span><span class="v">${ship ? `${esc(shipDate)} <span style="color:var(--muted)">${wkOf(shipDate)}</span> ${esc(shipClock)}${shipCity ? ' · ' + esc(shipCity) : ''}` : '暂无揽收记录'}</span></div>
+           <div class="mrow"><span class="k">${signed ? '送达' : '最新'}</span><span class="v">${signed && delivered ? `${esc(delivered.slice(0, 10))} <span style="color:var(--muted)">${wkOf(delivered.slice(0, 10))}</span> ${esc(delivered.slice(11, 16))}` : esc(last.time || '--')}</span></div>
+         </div>`,
+        stale ? '<div class="order-warn">⚠ 本次抓取失败，显示上次有效轨迹</div>' : '',
+        `<div class="order-foot">
+           <span class="tag">${esc(whs)}</span>
+           <span class="acts">
+             <button class="ghost sm" data-act="edit" data-num="${esc(o.number)}" title="编辑单号 / 备注 / 手机尾号 / 通知群（需管理员登录）">编辑</button>
+             <button class="sm primary copy-btn" data-act="copy" data-num="${esc(o.number)}" title="复制成一段文字，直接粘贴发给别人">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>复制
+             </button>
+             <button class="ghost sm" data-act="update" data-num="${esc(o.number)}">更新</button>
+             <button class="ghost sm" data-act="update-key" data-num="${esc(o.number)}" title="跳过免 Key 免费额度，直接用 API Key 查询（成功一次消耗 1 次 Key 配额）">Key查询</button>
+             <button class="ghost sm" data-act="notify" data-num="${esc(o.number)}">发通知</button>
+             <button class="ghost sm danger" data-act="del" data-num="${esc(o.number)}">删除</button>
+           </span>
+         </div>`
+      ];
+      return `<div class="order ${o.number === activeNumber ? 'active' : ''}" data-num="${esc(o.number)}">${row.join('')}</div>`;
     }).join('');
   }
   renderDetail();
@@ -652,84 +780,284 @@ function renderDetail() {
       + hist.slice(-6).reverse().map(h => `<tr><td>${esc(h.updated_at)}</td><td>${esc(h.status)}</td><td>${h.node_count}</td></tr>`).join('')
       + '</table>'
     : '';
-  renderMap(order, t, nodes, last);
+  renderMap(order, t, nodes, last, signed);
 }
 
-// 城市坐标（GCJ-02，仅用于轨迹城市示意标注）
-const CITY = {
-  '成都': [30.5728, 104.0668], '深圳': [22.5431, 114.0579], '东莞': [23.0207, 113.7518],
-  '广州': [23.1291, 113.2644], '杭州': [30.2741, 120.1551], '南京': [32.0603, 118.7969],
-  '北京': [39.9042, 116.4074], '上海': [31.2304, 121.4737], '武汉': [30.5928, 114.3055],
-  '西安': [34.3416, 108.9398], '重庆': [29.5630, 106.5516], '长沙': [28.2282, 112.9388],
-  '郑州': [34.7466, 113.6254], '苏州': [31.2989, 120.5853], '天津': [39.3434, 117.3616],
-  '绵阳': [31.4675, 104.6792], '德阳': [31.1279, 104.3987], '眉山': [30.0781, 103.8481],
-  '资阳': [30.1226, 104.6432], '南充': [30.8371, 106.0875], '宜宾': [28.7513, 104.6434],
-  '泸州': [28.8720, 105.4417], '乐山': [29.5522, 103.7656], '达州': [31.2093, 107.5023],
-  '合肥': [31.8206, 117.2272], '宁波': [29.8683, 121.5440], '佛山': [23.0218, 113.1219],
-  '中山': [22.5177, 113.3928], '惠州': [23.1115, 114.4162], '珠海': [22.2710, 113.5767],
-  '厦门': [24.4798, 118.0894], '福州': [26.0745, 119.2965], '济南': [36.6512, 117.1201],
-  '青岛': [36.0671, 120.3826], '昆明': [25.0389, 102.7183], '贵阳': [26.6470, 106.6302],
-  '枫桥': [31.3247, 120.5832], '科技园': [22.5400, 113.9500]
-};
-function cityOf(text) {
-  const m = String(text || '').match(/[\[【]([^】\]]{2,12})[\]】]/);
-  const raw = m ? m[1] : '';
-  for (const k of Object.keys(CITY)) if (raw.includes(k) || String(text || '').includes(k)) return k;
-  return null;
+// ===== 轨迹地图 =====
+// 底图优先级：① 设置里填了自己的腾讯地图 Key（Key 直连官方 SDK）→ ② WorkBuddy 预览运行时注入的 Key 代理 → ③ 自绘轨迹示意图（离线兜底）
+let mapInst = null;
+let mapSdkPromise = null;
+let mapRenderSeq = 0;
+let tmapAuthFail = false;
+let tmapConsoleHooked = false;
+const PIN_COLORS = { start: '#16a34a', mid: '#2563eb', end: '#dc2626' };
+
+// 腾讯地图 GL SDK 鉴权失败时只在控制台打印「鉴权失败」，没有事件可监听；这里旁路 console.error 捕获它，用于自动退回示意图
+function hookTMapConsole() {
+  if (tmapConsoleHooked) return;
+  tmapConsoleHooked = true;
+  const orig = console.error;
+  console.error = function (...args) {
+    try {
+      const msg = args.map(a => String(a)).join(' ');
+      if (msg.indexOf('鉴权失败') >= 0) tmapAuthFail = true;
+    } catch (e) {}
+    return orig.apply(console, args);
+  };
 }
-function renderMap(order, t, nodes, last) {
-  if (mapInstance) { try { mapInstance.destroy(); } catch(e) {} mapInstance = null; }
-  const points = [];
-  function addPoint(name, label) {
-    const xy = CITY[name];
-    if (!xy || points.some(p => p.name === name)) return;
-    points.push({name, label, lat:xy[0], lng:xy[1]});
+
+function mapEnabled() { return window.__MAP_ENABLED__ !== false; }
+function mapKey() {
+  if (!mapEnabled()) return '';
+  const k = String(window.__MAP_KEY__ || '').trim();
+  return (k && k.indexOf('__') !== 0) ? k : '';
+}
+function mapProxyHost() {
+  if (!mapEnabled()) return '';
+  const c = window._TMapSecurityConfig || {};
+  const h = String(c.serviceHost || '');
+  return (h && h.indexOf('__WB_') < 0) ? h : '';
+}
+function mapEngine() { return mapKey() ? 'key' : (mapProxyHost() ? 'proxy' : 'svg'); }
+
+function destroyTMap() {
+  if (mapInst) { try { mapInst.destroy(); } catch (e) {} mapInst = null; }
+}
+
+function loadTMap() {
+  if (typeof TMap !== 'undefined') return Promise.resolve(true);
+  if (mapSdkPromise) return mapSdkPromise;
+  mapSdkPromise = new Promise(resolve => {
+    hookTMapConsole();
+    const key = mapKey();
+    let src = 'https://map.qq.com/api/gljs?v=1.exp';
+    if (key) {
+      // 自己的 Key：直连官方 SDK，清掉代理配置（否则 SDK 会去请求未替换的代理地址）
+      try { delete window._TMapSecurityConfig; } catch (e) { window._TMapSecurityConfig = undefined; }
+      src += '&key=' + encodeURIComponent(key);
+    }
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = src;
+    s.onload = () => resolve(typeof TMap !== 'undefined');
+    s.onerror = () => resolve(false);
+    document.head.appendChild(s);
+    setTimeout(() => resolve(typeof TMap !== 'undefined'), 12000);
+  });
+  return mapSdkPromise;
+}
+
+// 标点 + 信息牌合成一张图：上方「城市 · 角色 / 日期 时间」两行胶囊牌，下方编号水滴针。
+// 不依赖地图 SDK 的文字标签（那样牌子会被拉成通栏白条、还会和底图地名糊在一起），排版完全可控
+function textW(s, size) {
+  let w = 0;
+  for (const ch of String(s || '')) w += ch.charCodeAt(0) > 255 ? size : size * 0.58;
+  return w;
+}
+function fitText(s, size, max) {
+  s = String(s || '');
+  if (textW(s, size) <= max) return s;
+  while (s.length > 1 && textW(s + '…', size) > max) s = s.slice(0, -1);
+  return s + '…';
+}
+function pinSvg(color, num, title, sub) {
+  const TS = 12.5, SS = 10.5, MAXW = 148, PAD = 11;
+  const t = fitText(title, TS, MAXW), s = sub ? fitText(sub, SS, MAXW) : '';
+  const chipW = Math.min(Math.max(Math.ceil(Math.max(textW(t, TS), textW(s, SS))) + PAD * 2, 78), MAXW + PAD * 2);
+  const chipH = s ? 42 : 27, gap = 4, pinW = 30, pinH = 40;
+  const W = Math.max(chipW, pinW) + 4;
+  const H = chipH + gap + pinH;
+  const chipX = (W - chipW) / 2, pinX = (W - pinW) / 2, pinY = chipH + gap, cx = W / 2;
+  const font = 'Microsoft YaHei,PingFang SC,Hiragino Sans GB,sans-serif';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">'
+    + '<rect x="' + chipX + '" y="0.5" width="' + chipW + '" height="' + chipH + '" rx="9" fill="#ffffff" fill-opacity="0.97" stroke="' + color + '" stroke-opacity="0.5" stroke-width="1"/>'
+    + '<text x="' + cx + '" y="' + (s ? 18 : 18) + '" text-anchor="middle" font-family="' + font + '" font-size="' + TS + '" font-weight="700" fill="#111827">' + esc(t) + '</text>'
+    + (s ? '<text x="' + cx + '" y="34" text-anchor="middle" font-family="' + font + '" font-size="' + SS + '" fill="#5b6675">' + esc(s) + '</text>' : '')
+    + '<g transform="translate(' + pinX + ',' + pinY + ')">'
+    + '<path d="M15 1.5C7.6 1.5 1.6 7.4 1.6 14.7c0 9.1 11.2 21.6 12.6 23.2a1.1 1.1 0 0 0 1.6 0c1.4-1.6 12.6-14.1 12.6-23.2C28.4 7.4 22.4 1.5 15 1.5z" fill="' + color + '" stroke="#ffffff" stroke-width="2"/>'
+    + '<circle cx="15" cy="14.7" r="9.4" fill="#ffffff"/>'
+    + '<text x="15" y="19" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="700" fill="' + color + '">' + num + '</text>'
+    + '</g></svg>';
+  return { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), w: W, h: H, anchorY: chipH + gap + 38 };
+}
+
+// 真实底图：腾讯地图 GL JS（城市标点 + 路线折线 + 地名时间标签）
+function drawTMap(el, places, signed, onFail) {
+  destroyTMap();
+  el.innerHTML = '';
+  el.classList.add('is-tmap');
+  const pts = places.map(p => new TMap.LatLng(p.lat, p.lng));
+  const map = new TMap.Map(el, { center: pts[0], zoom: 12, pitch: 0, viewMode: '2D' });
+  mapInst = map;
+  // 底图就绪检测：① SDK 报「鉴权失败」→ 立即退化；② 长时间没有瓦片完成（网络不通）→ 超时退化
+  tmapAuthFail = false;
+  let tilesOk = false;
+  const markOk = () => { tilesOk = true; };
+  try { map.on('tilesloaded', markOk); } catch (e) {}
+  const authTimer = setInterval(() => {
+    if (mapInst !== map) { clearInterval(authTimer); return; }
+    if (tmapAuthFail) { clearInterval(authTimer); onFail('腾讯地图鉴权失败（Key 无效或无权限）'); }
+  }, 500);
+  setTimeout(() => { clearInterval(authTimer); }, 20000);
+  setTimeout(() => { if (!tilesOk && mapInst === map) onFail('腾讯地图底图加载超时'); }, 12000);
+
+  if (pts.length > 1) {
+    new TMap.MultiPolyline({
+      map,
+      styles: {
+        casing: new TMap.PolylineStyle({ color: '#ffffff', width: 9, lineCap: 'round' }),
+        line: new TMap.PolylineStyle({ color: '#2563eb', width: 4, lineCap: 'round' })
+      },
+      geometries: [
+        { id: 'casing', styleId: 'casing', paths: pts },
+        { id: 'line', styleId: 'line', paths: pts }
+      ]
+    });
   }
-  const originCity = Object.keys(CITY).find(k => (t.origin || '').includes(k));
-  if (originCity) addPoint(originCity, '起点');
-  nodes.forEach(n => { const c = cityOf(n.context); if (c) addPoint(c, n === last ? '最新' : '途经'); });
-  const destCity = Object.keys(CITY).find(k => (t.destination || '').includes(k));
-  if (destCity) addPoint(destCity, '目的地');
 
-  let note = '城市示意标注，非精确路线。';
-  if (!t.destination) note += ' 目的地待签收后补充。';
-  if (!points.length) note += ' 暂无可定位城市。';
-  $('map-note').textContent = note;
+  const styles = {}, markerGeos = [];
+  places.forEach((p, i) => {
+    const single = places.length === 1;
+    const isFirst = i === 0 && !single;
+    const isLast = i === places.length - 1;
+    const color = single ? PIN_COLORS.mid : isFirst ? PIN_COLORS.start : isLast ? PIN_COLORS.end : PIN_COLORS.mid;
+    const role = single ? '当前位置' : isFirst ? '起点' : isLast ? (signed ? '签收地' : '最新位置') : '途经';
+    const sid = 's' + i;
+    const tm = String(p.time || p.last_time || '').slice(5, 16);
+    const sub = tm ? tm + (p.count > 1 ? ' · ' + p.count + ' 个节点' : '') : '';
+    const pin = pinSvg(color, String(i + 1), p.name + ' · ' + role, sub);
+    styles[sid] = new TMap.MarkerStyle({ width: pin.w, height: pin.h, anchor: { x: pin.w / 2, y: pin.anchorY }, src: pin.src });
+    markerGeos.push({ id: 'p' + i, styleId: sid, position: pts[i], properties: { place: p, role } });
+  });
+  const layer = new TMap.MultiMarker({ map, styles, geometries: markerGeos });
+  layer.on('click', evt => {
+    const pr = evt && evt.geometry && evt.geometry.properties;
+    if (!pr) return;
+    const pl = pr.place;
+    toast((pl.name + '（' + pr.role + '） ' + (pl.last_time || pl.time || '') + ' ' + (pl.text || '')).trim());
+  });
+  if (pts.length > 1) {
+    const lats = places.map(p => p.lat), lngs = places.map(p => p.lng);
+    map.fitBounds(
+      new TMap.LatLngBounds(
+        new TMap.LatLng(Math.min(...lats), Math.min(...lngs)),
+        new TMap.LatLng(Math.max(...lats), Math.max(...lngs))
+      ),
+      { padding: 106 }   // 留足顶部空间，信息牌在标点上方约 86px，避免贴边被裁
+    );
+  }
+}
 
-  if (typeof TMap === 'undefined' || !points.length) {
-    $('map').innerHTML = '<div class="map-fallback">地图暂不可用（需联网）或暂无可定位城市。</div>';
+// 轨迹图入口：有腾讯地图就画真实底图，否则（或失败时）画自绘示意图；下方地点链两种模式共用
+function renderMap(order, t, nodes, last, signed) {
+  const el = $('map'), noteEl = $('map-note');
+  const places = (t.places || []).filter(p => p && p.name && Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  const seq = ++mapRenderSeq;
+  if (!places.length) {
+    destroyTMap(); el.classList.remove('is-tmap');
+    el.innerHTML = '<div class="map-fallback">暂无可定位城市：物流轨迹里没有解析到已知地名。</div>';
+    noteEl.textContent = '';
     return;
   }
-  mapInstance = new TMap.Map('map', {
-    zoom: points.length > 1 ? 5 : 11,
-    center: new TMap.LatLng(points[0].lat, points[0].lng)
-  });
-  const styles = {};
-  points.forEach((p, i) => {
-    // 取 Astryx neutral 主题语义色：success / error / info
-    const color = p.label === '起点' ? '#198100' : (p.label === '目的地' ? '#c9303a' : '#0074e2');
-    styles['s' + i] = new TMap.MarkerStyle({
-      width: 24, height: 32, anchor: {x:12, y:32},
-      src: 'data:image/svg+xml,' + encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32" viewBox="0 0 24 32"><path d="M12 0C5.4 0 0 5.4 0 12c0 8.4 12 20 12 20s12-11.6 12-20C24 5.4 18.6 0 12 0z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>`)
-    });
-  });
-  new TMap.MultiMarker({
-    map: mapInstance, styles,
-    geometries: points.map((p, i) => ({id:'p'+i, styleId:'s'+i, position:new TMap.LatLng(p.lat, p.lng),
-      properties:{title:p.name + '（' + p.label + '）'}}))
-  });
-  if (points.length > 1) {
-    new TMap.MultiPolyline({
-      map: mapInstance,
-      styles:{line:new TMap.PolylineStyle({color:'#0074e2', width:4, borderWidth:1, borderColor:'#ffffff', lineCap:'round'})},
-      geometries:[{id:'route', styleId:'line', paths:points.map(p => new TMap.LatLng(p.lat, p.lng))}]
-    });
-    mapInstance.fitBounds(new TMap.LatLngBounds(
-      new TMap.LatLng(Math.min(...points.map(p=>p.lat)), Math.min(...points.map(p=>p.lng))),
-      new TMap.LatLng(Math.max(...points.map(p=>p.lat)), Math.max(...points.map(p=>p.lng)))
-    ), {padding:60});
+  const placesHtml = placesListHtml(places, signed);
+  const fallback = reason => {
+    if (seq !== mapRenderSeq) return;
+    destroyTMap(); el.classList.remove('is-tmap');
+    renderMapSvg(el, places, signed);
+    noteEl.innerHTML = '<div class="map-caption">' + esc(reason) + '，已改用轨迹示意图</div>' + placesHtml;
+  };
+  if (mapEngine() === 'svg') {
+    fallback(!mapEnabled() ? '已在设置中关闭地图底图' : '未配置腾讯地图 Key');
+    return;
   }
+  if (typeof TMap === 'undefined') {
+    el.innerHTML = '<div class="map-fallback">正在加载腾讯地图底图…</div>';
+    noteEl.innerHTML = placesHtml;
+  }
+  loadTMap().then(ok => {
+    if (seq !== mapRenderSeq) return;
+    if (!ok) { fallback('腾讯地图加载失败'); return; }
+    try {
+      drawTMap(el, places, signed, fallback);
+      noteEl.innerHTML = '<div class="map-caption">腾讯地图底图（GCJ-02）· 标点为轨迹城市、连线为城市间示意，点击标点看节点详情</div>' + placesHtml;
+    } catch (err) {
+      fallback('腾讯地图初始化失败');
+    }
+  });
+}
+
+// 自绘轨迹示意图：用后端粗存的地点链做相对定位绘制，不依赖底图，离线也能画
+function renderMapSvg(el, places, signed) {
+  const W = Math.max(el.clientWidth || 0, 320), H = Math.max(el.clientHeight || 0, 300);
+  const pad = 62;
+  const lat0 = places.reduce((s, p) => s + p.lat, 0) / places.length;
+  const k = Math.cos(lat0 * Math.PI / 180);
+  const xs = places.map(p => p.lng * k), ys = places.map(p => p.lat);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = Math.max(maxX - minX, 0.4), spanY = Math.max(maxY - minY, 0.25);
+  const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const pts = places.map(p => [W / 2 + (p.lng * k - cx) * scale, H / 2 - (p.lat - cy) * scale]);
+
+  let d = '';
+  if (pts.length > 1) {
+    d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+      const off = Math.min(len * 0.14, 38);
+      const qx = mx - dy / len * off, qy = my + dx / len * off;
+      d += ` Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    }
+  }
+
+  let markers = '';
+  places.forEach((p, i) => {
+    const [x, y] = pts[i];
+    const isFirst = i === 0 && places.length > 1;
+    const isLast = i === places.length - 1;
+    const single = places.length === 1;
+    const color = single ? 'var(--color-text-info)' : (isFirst ? 'var(--color-text-success)' : (isLast ? 'var(--color-text-error)' : 'var(--color-text-info)'));
+    const role = single ? '当前位置' : (isFirst ? '起点' : (isLast ? (signed ? '签收地' : '最新位置') : '途经'));
+    const lx = Math.min(Math.max(x, 42), W - 42);
+    const below = y < 56;
+    const labelY = below ? y + 28 : y - 26;
+    const subY = below ? labelY + 13 : y - 13;
+    const tm = String(p.time || p.last_time || '').slice(5, 16);
+    markers += `<g>
+      ${isLast && !signed ? `<circle class="pin-pulse" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${color}"/>` : ''}
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="var(--card)" stroke="${color}" stroke-width="3"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${color}"/>
+      <text class="map-pin-title" x="${lx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle">${esc(p.name)} · ${esc(role)}</text>
+      <text class="map-pin-sub" x="${lx.toFixed(1)}" y="${subY.toFixed(1)}" text-anchor="middle">${esc(tm)}${p.count > 1 ? ' · ' + p.count + ' 个节点' : ''}</text>
+      <title>${esc(p.name + '（' + role + '）' + (p.last_time || p.time ? ' ' + (p.last_time || p.time) : '') + '\n' + (p.text || ''))}</title>
+    </g>`;
+  });
+
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" role="img" aria-label="物流轨迹示意图">
+    ${pts.length > 1 ? `<path class="route-casing" d="${d}"/><path class="route-line" d="${d}"/><path class="route-dash" d="${d}"/>` : ''}
+    ${markers}
+  </svg>`;
+}
+
+// 地点链（地图下方，真实底图与自绘示意图共用）
+function placesListHtml(places, signed) {
+  const rows = places.map((p, i) => {
+    const isFirst = i === 0 && places.length > 1;
+    const isLast = i === places.length - 1;
+    const cls = places.length === 1 ? '' : (isFirst ? ' start' : (isLast ? ' end' : ''));
+    const role = places.length === 1 ? '当前位置' : (isFirst ? '起点' : (isLast ? (signed ? '签收地' : '最新位置') : '途经'));
+    const tm = String(p.time || p.last_time || '').slice(5, 16);
+    return `<div class="place-row">
+      <span class="place-dot${cls}"></span>
+      <div>
+        <div class="place-head"><span class="place-name">${esc(p.name)}</span><span class="place-role">${esc(role)}</span><span class="place-time">${esc(tm)}</span></div>
+        <div class="place-text">${esc(p.text || '')}</div>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="places">${rows}</div>`;
 }
 
 // 事件绑定
@@ -739,6 +1067,7 @@ $('orders').addEventListener('click', async e => {
     e.stopPropagation();
     const num = btn.dataset.num, act = btn.dataset.act;
     if (act === 'edit') { openOrderModal(num); return; }
+    if (act === 'copy') { await copyOrderInfo(num, btn); return; }
     if (act === 'update') { await refreshNumbers([num]); return; }
     if (act === 'update-key') { await refreshNumbers([num], true); return; }
     if (act === 'del') {
@@ -762,10 +1091,67 @@ $('orders').addEventListener('click', async e => {
   if (card) { activeNumber = card.dataset.num; renderAll(); }
 });
 
+function buildOrderText(o) {
+  const {t, nodes, first, last, end, duration, signed} = infoOf(o.number);
+  const ship = first.time || '', shipDate = ship.slice(0, 10), shipClock = ship.slice(11, 16);
+  const shipCity = bracketCity(first.context) || t.origin || '';
+  const elapsed = ship ? fmtDuration(ship, nowStr()) : '--';
+  const elapsedDays = ship ? Math.max(dayNo(shipDate, nowStr().slice(0, 10)) - 1, 0) : 0;
+  const delivered = signed && end.time ? end.time : '';
+  const totalDays = (signed && ship && delivered) ? dayNo(shipDate, delivered.slice(0, 10)) : 0;
+  const status = t.error ? (nodes.length ? (t.status || '待抓取') : '抓取失败') : (t.status || '待抓取');
+  const lines = [`【快递跟踪】${o.number}（${status}）`];
+  if (o.note) lines.push(`备注：${o.note}`);
+  if (ship) lines.push(`寄出：${shipDate}（${wkOf(shipDate)}）${shipClock}${shipCity ? ' · ' + shipCity : ''}`);
+  else lines.push('寄出：暂无揽收记录');
+  const lastTxt = `${last.time || ''} ${last.context || ''}`.trim();
+  if (lastTxt) lines.push(`最新：${lastTxt}`);
+  if (signed && delivered) {
+    lines.push(`送达：${delivered.slice(0, 10)}（${wkOf(delivered.slice(0, 10))}）${delivered.slice(11, 16)}`);
+    lines.push(`全程共 ${totalDays} 天（${duration}），已寄出 ${elapsed}（第 ${elapsedDays + 1} 天）`);
+  } else {
+    lines.push(`已寄出 ${elapsed}（第 ${elapsedDays + 1} 天），在途已耗时 ${duration || '--'}`);
+  }
+  return lines.join('\n');
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch (e) { /* 降级到 execCommand */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+
+async function copyOrderInfo(num, btn) {
+  const order = (cfg().orders || []).find(o => o.number === num);
+  if (!order) return;
+  const ok = await copyText(buildOrderText(order));
+  if (!ok) { toast('复制失败，请手动选中卡片文字复制'); return; }
+  toast('已复制 ' + num + ' 的快递信息，可直接粘贴发送');
+  if (btn) {
+    const old = btn.innerHTML;
+    btn.innerHTML = '✓ 已复制';
+    btn.disabled = true;
+    setTimeout(() => { btn.innerHTML = old; btn.disabled = false; }, 1600);
+  }
+}
+
 function openOrderModal(num) {
   editingNumber = num || null;
   const order = num ? (cfg().orders || []).find(o => o.number === num) : null;
   $('order-modal-title').textContent = order ? '编辑快递单号' : '新增快递单号';
+  $('order-save').textContent = order ? '保存' : '保存并抓取';
+  $('order-save').title = order ? '仅保存修改，不重新抓取轨迹' : '保存后立即抓取一次轨迹';
   $('f-number').value = order ? order.number : '';
   $('f-number').disabled = false;
   $('f-number').readOnly = false;
@@ -783,6 +1169,7 @@ $('order-save').onclick = async () => {
   const number = $('f-number').value.trim();
   if (!number) { toast('请填写快递单号'); return; }
   const prev = editingNumber;
+  const isNew = !prev;
   const renamed = !!(prev && prev !== number);
   const next = JSON.parse(JSON.stringify(cfg()));
   if (renamed && next.orders.some(o => o.number === number)) { toast('单号 ' + number + ' 已存在，换一个再改'); return; }
@@ -802,6 +1189,14 @@ $('order-save').onclick = async () => {
     activeNumber = number;
     editingNumber = null;
     $('modal-order').classList.remove('show');
+    if (!isNew) {
+      // 编辑：只保存，不触发抓取
+      if (apiOk) {
+        renderAll();
+        toast(renamed ? '已保存（单号改为 ' + number + '），未重新抓取' : '已保存 ' + number + '，未重新抓取');
+      } else toast('已保存到本地浏览器（本地服务未启动，暂未同步）');
+      return;
+    }
     if (apiOk) {
       const d = await api('/api/refresh', {numbers:[number]});
       if (d.ok) { state = {config:d.config, traces:d.traces, rendered_at:d.rendered_at || state.rendered_at}; scheduler = d.scheduler || scheduler; usage = d.usage || usage; quota = d.quota || quota; renderAll(); toast((renamed ? '已改单号并抓取 ' : '已保存并抓取 ') + number + ' 的最新轨迹'); }
@@ -926,6 +1321,7 @@ async function refreshNumbers(numbers, forceKey) {
       usage = d.usage || usage;
       quota = d.quota || quota;
       renderAll();
+      notifyParentChanged();
       const quotaHit = (d.summary || []).some(s => s.quota_exhausted);
       if (quotaHit && !forceKey) {
         toast('查询配额已用尽，暂显示上次轨迹；充值或更换 Key 后点「手动更新」重试。');
@@ -946,16 +1342,16 @@ function openScheduleModal() {
   $('s-enabled').checked = s.enabled !== false && s.mode !== 'off';
   const mode = s.enabled === false || s.mode === 'off' ? (s.mode === 'daily' ? 'daily' : 'interval') : (s.mode || 'interval');
   document.querySelector(`input[name=s-mode][value=${mode}]`).checked = true;
-  $('s-hours').value = s.interval_hours != null ? s.interval_hours : 3;
-  $('s-minutes').value = s.interval_minutes != null ? s.interval_minutes : 0;
-  $('s-daily-time').value = s.daily_time || '09:00';
+  $('s-hours').value = Math.max(1, Math.min(24, parseInt(s.interval_hours, 10) || 3));
+  $('s-minutes').value = Math.max(0, Math.min(59, parseInt(s.interval_minutes, 10) || 0));
+  $('s-daily-times').value = (Array.isArray(s.times) && s.times.length) ? s.times.join(', ') : (s.daily_time || '09:00');
   const q = cfg().quota || {total:100, stop_when_empty:true};
   $('s-quota-total').value = q.total != null ? q.total : 100;
   $('s-quota-stop').checked = q.stop_when_empty !== false;
   toggleScheduleMode();
-  $('s-next').textContent = scheduler.last_run
-    ? `上次 ${scheduler.last_run.slice(5, 16)} · 下次 ${(scheduler.next_run || '--').slice(5, 16)}`
-    : '由本地服务后台计时';
+  $('s-next').textContent = (scheduler.last_run
+    ? `上次 ${scheduler.last_run.slice(5, 16)} · `
+    : '') + '按自然整点对齐排期' + (scheduler.next_run ? ` · 下次 ${scheduler.next_run.slice(5, 16)}` : '');
   $('modal-schedule').classList.add('show');
 }
 function toggleScheduleMode() {
@@ -968,14 +1364,26 @@ $('btn-schedule').onclick = openScheduleModal;
 $('sched-cancel').onclick = () => $('modal-schedule').classList.remove('show');
 $('sched-save').onclick = async () => {
   const mode = document.querySelector('input[name=s-mode]:checked').value;
-  const hours = Math.max(0, Math.min(168, parseInt($('s-hours').value, 10) || 0));
+  const hours = Math.max(1, Math.min(24, parseInt($('s-hours').value, 10) || 1));
   const minutes = Math.max(0, Math.min(59, parseInt($('s-minutes').value, 10) || 0));
-  if (mode === 'interval' && hours === 0 && minutes === 0) { toast('间隔小时与分钟不能同时为 0'); return; }
+  if (mode === 'interval' && hours < 1) { toast('间隔小时至少为 1'); return; }
+  const times = [];
+  for (const part of $('s-daily-times').value.split(/[,，;；\s]+/).filter(Boolean)) {
+    const m = part.match(/^(\d{1,2}):(\d{1,2})$/);
+    if (!m) { toast('时刻格式应为 HH:MM，如 03:00, 09:00, 18:00'); return; }
+    const hh = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+    if (hh > 23 || mm > 59) { toast('时刻超出范围（00:00-23:59）'); return; }
+    const v = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    if (!times.includes(v)) times.push(v);
+  }
+  times.sort();
+  if (mode === 'daily' && !times.length) { toast('请至少填写一个每天更新时间，如 09:00'); return; }
   const next = JSON.parse(JSON.stringify(cfg()));
   next.schedule = {
     enabled: $('s-enabled').checked,
     mode: $('s-enabled').checked ? mode : 'off',
-    daily_time: $('s-daily-time').value || '09:00',
+    daily_time: times[0] || (cfg().schedule || {}).daily_time || '09:00',
+    times: times,
     interval_hours: hours,
     interval_minutes: minutes
   };
@@ -988,6 +1396,9 @@ $('sched-save').onclick = async () => {
   } catch(err) { toast('保存失败：' + err.message); }
 };
 
+// 登录状态同步：父页面登录 / 退出后 localStorage 变化会触发 storage 事件，另加轮询兜底
+window.addEventListener('storage', e => { if (e.key === TOKEN_KEY) syncAuth(); });
+setInterval(() => { syncAuth(); }, 1500);
 init();
 </script>
 </body>

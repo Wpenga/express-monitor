@@ -1,0 +1,94 @@
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+/* 大屏概览：内嵌旧版单文件页面 */
+.overview-frame {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 188px);
+  min-height: 560px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-background-card);
+}
+
+/* 通知模板预览 */
+.preview-box {
+  margin: 0;
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tpl-area {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.var-list {
+  line-height: 1.9;
+  word-break: break-word;
+}
+
+.mono-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+
+/* 侧栏底部账号 / 状态区：收起成窄图标栏时不再挤压文字 */
+.side-footer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-top: 1px solid var(--color-border);
+}
+
+.side-footer.is-collapsed {
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.side-footer.is-collapsed > * {
+  flex-shrink: 0;
+}
+
+
+/* 单号管理：操作列按钮不压缩，避免窄列时文字被截断成省略号 */
+.order-acts {
+  flex-wrap: nowrap;
+}
+
+.order-acts > * {
+  flex-shrink: 0;
+}
+
+/* 通知设置：每个 Webhook 独立触发条件卡片 */
+.webhook-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  padding: var(--spacing-3);
+  background: var(--color-background-card);
+}
+
+.wh-conds {
+  padding-top: var(--spacing-1);
+}

@@ -1,0 +1,1 @@
+const h={left:{x:-1,y:0},right:{x:1,y:0},up:{x:0,y:-1},down:{x:0,y:1}};function l(n,a,s){if(n==="any")return"begin";const o=n==="horizontal"||n==="left"||n==="right",y=o?s.x:s.y,c=Math.abs(o?s.y:s.x),f=Math.abs(y);if(f>a*c){const t=h[n],g=t==null?0:t.x+t.y;return g===0||Math.sign(y)===g?"begin":"fail"}return c*Math.min(1,a)>f?"fail":"wait"}export{h as D,l as c};
